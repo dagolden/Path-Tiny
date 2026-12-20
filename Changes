@@ -2,6 +2,10 @@ Revision history for Path-Tiny
 
 {{$NEXT}}
 
+    [Bug fixes]
+
+    - Handle raw slurp/spew on files > 2 GB
+
 0.150     2025-07-21 10:58:00-04:00 America/New_York
 
     - No changes from 0.149-TRIAL

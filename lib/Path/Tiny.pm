@@ -2094,12 +2094,17 @@ sub slurp {
     my $binmode = $args->{binmode};
     $binmode = ( ( caller(0) )[10] || {} )->{'open<'} unless defined $binmode;
     my $fh = $self->filehandle( { locked => 1 }, "<", $binmode );
-    if ( ( defined($binmode) ? $binmode : "" ) eq ":unix"
+    if ( defined($binmode) && $binmode eq ":unix"
         and my $size = -s $fh )
     {
-        my $buf;
-        my $rc = read $fh, $buf, $size; # File::Slurp in a nutshell
-        $self->_throw('read') unless defined $rc;
+        my $buf = "";
+        my $offset = 0;
+        while ( $offset < $size ) {
+            my $rc = read $fh, $buf, $size - $offset, $offset;
+            $self->_throw('read') unless defined $rc;
+            last unless $rc;
+            $offset += $rc;
+        }
         return $buf;
     }
     else {
@@ -2178,7 +2183,21 @@ sub spew {
             : "error opening temp file for atomic write: $@";
         $self->_throw('spew', $self->[PATH], $msg);
     }
-    print( {$fh} map { ref eq 'ARRAY' ? @$_ : $_ } @data) or $self->_throw('print', $temp->[PATH]);
+    if ( defined($binmode) && $binmode eq ":unix" ) {
+        for my $data ( map { ref eq 'ARRAY' ? @$_ : $_ } @data ) {
+            my $size = length $data;
+            my $offset = 0;
+            while ( $offset < $size ) {
+                my $rc = syswrite $fh, $data, $size - $offset, $offset;
+                $self->_throw( 'syswrite', $temp->[PATH] ) unless defined $rc;
+                $self->_throw( 'syswrite', $temp->[PATH], "wrote zero bytes" ) unless $rc;
+                $offset += $rc;
+            }
+        }
+    }
+    else {
+        print( {$fh} map { ref eq 'ARRAY' ? @$_ : $_ } @data) or $self->_throw('print', $temp->[PATH]);
+    }
     close $fh or $self->_throw( 'close', $temp->[PATH] );
 
     return $temp->move($resolved_path);
