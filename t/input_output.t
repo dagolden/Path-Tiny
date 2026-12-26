@@ -91,6 +91,22 @@ subtest "spew -> lines" => sub {
     is( scalar $file->lines, my $cnt =()= _lines, "lines (scalar)" );
 };
 
+subtest 'lines ignores the input record separator' => sub {
+    my $file = Path::Tiny->tempfile;
+    $file->spew("a\nb\n");
+
+    local $/;
+    is( scalar $file->lines, 2, "line count in slurp mode" );
+    is_deeply( [ $file->lines ], [ "a\n", "b\n" ], "list in slurp mode" );
+    is( $/, undef, "slurp mode preserved" );
+
+    $/ = "|";
+    is_deeply( [ $file->lines( { chomp =>  1 } ) ], [ "a", "b" ], "chomp" );
+    is_deeply( [ $file->lines( { count =>  1 } ) ], ["a\n"],      "first line" );
+    is_deeply( [ $file->lines( { count => -1 } ) ], ["b\n"],      "last line" );
+    is( $/, "|", "custom separator preserved" );
+};
+
 subtest "spew -> lines (open hint)" => sub {
     plan skip_all => "Needs 5.10" unless $] >= 5.010;
     use open IO => ":utf8";
