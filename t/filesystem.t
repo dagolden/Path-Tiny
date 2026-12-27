@@ -303,6 +303,19 @@ subtest "move()" => sub {
         ok !$file->exists, "orig no longer exists";
     };
 
+    subtest "rename a directory" => sub {
+        my $dir  = $tmpdir->child("mv-original");
+        my $dest = $tmpdir->child("mv-renamed");
+        $dir->mkpath;
+        $dir->child("file.txt")->spew("Hello World\n");
+
+        my $result = $dir->move($dest);
+
+        is "$result" => "$dest", "returned the renamed directory";
+        is $dest->child("file.txt")->slurp, "Hello World\n", "contents moved with it";
+        ok !$dir->exists, "original directory no longer exists";
+    };
+
     subtest "dest is a dir" => sub {
         my $file = $tmpdir->child("mv-dir.txt");
         $file->spew("Hello World\n");

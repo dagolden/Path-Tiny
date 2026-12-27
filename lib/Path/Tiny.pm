@@ -1578,10 +1578,13 @@ and did not return an object.
 sub move {
     my ( $self, $dest ) = @_;
     require File::Copy;
+    # File::Copy appends the basename only for a non-directory source
+    # moved into an existing directory. A rename can create $dest.
+    my $into_dir = -d $dest && !-d $self->[PATH];
     File::Copy::move( $self->[PATH], $dest )
       or $self->_throw( 'move', $self->[PATH] . "' -> '$dest" );
 
-    return -d $dest ? _path( $dest, $self->basename ) : _path($dest);
+    return $into_dir ? _path( $dest, $self->basename ) : _path($dest);
 }
 
 =method openr, openw, openrw, opena
