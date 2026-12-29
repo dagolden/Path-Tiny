@@ -1061,11 +1061,10 @@ sub edit_lines_utf8 {
 Implements file test operations, this means the file or directory actually has
 to exist on the filesystem.  Until then, it's just a path.
 
-B<Note>: C<is_file> is not C<-f> because C<-f> is not the opposite of C<-d>.
-C<-f> follows symlinks and tests for a plain file.  A device such as
-F</dev/null> passes C<is_file> but fails C<-f>.
+B<Note>: C<is_file> returns true if the path exists and is not a directory.
+This includes devices that can be read like files.
 
-Use C<-f> instead if you really mean to check for a plain file.
+Use C<-f> to test specifically for a plain file.
 
 Current API available since 0.053.
 
