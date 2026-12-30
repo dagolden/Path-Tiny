@@ -25,8 +25,10 @@ use TestUtils qw/exception has_symlinks/;
 
 use Path::Tiny;
 
-plan skip_all => "directory rename semantics are not characterized on Windows"
-  if $^O eq 'MSWin32';
+# Only basic cases run on Windows. How it renames a directory onto an existing
+# path, renames symlinks, or falls back to copying hasn't been characterized.
+my $IS_WIN32      = $^O eq 'MSWin32';
+my $TEST_SYMLINKS = !$IS_WIN32 && has_symlinks();
 
 # See https://github.com/dagolden/Path-Tiny/issues/307
 #
@@ -47,7 +49,7 @@ plan skip_all => "directory rename semantics are not characterized on Windows"
 #   lands   where the source ends up; omitted if move() must throw and leave
 #           the tree unchanged
 
-my @directory_cases = (
+my @dir_to_new_name_cases = (
     {
         label => "dir to new name",
         from  => 'c',
@@ -60,6 +62,9 @@ my @directory_cases = (
         to    => 'a/b/x',
         lands => 'a/b/x',
     },
+);
+
+my @directory_cases = (
     {
         label => "dir to new name with trailing slash",
         from  => 'c',
@@ -245,7 +250,7 @@ sub make_tree {
     $root->child($_)->mkdir for qw{a/b c/d has_c/c has_file has_dir/file};
     $root->child($_)->spew("content of $_")
       for qw{c/d/k has_c/c/z file other has_file/file};
-    if ( has_symlinks() ) {
+    if ($TEST_SYMLINKS) {
         my %target_of = (
             to_ab    => 'a/b',
             to_a     => 'a',
@@ -334,18 +339,25 @@ sub test_cases {
     }
 }
 
-subtest "directories" => sub { test_cases( \@directory_cases ) };
+subtest "directories, to a new name" =>
+  sub { test_cases( \@dir_to_new_name_cases ) };
+
+subtest "directories, other cases" => sub {
+    plan skip_all => "Not tested on Windows" if $IS_WIN32;
+    test_cases( \@directory_cases );
+};
 
 subtest "files" => sub { test_cases( \@file_cases ) };
 
 subtest "symlinks" => sub {
-    plan skip_all => "No symlink support" unless has_symlinks();
+    plan skip_all => "Symlinks unavailable or not tested" unless $TEST_SYMLINKS;
     test_cases( \@symlink_cases );
 };
 
 subtest "rename() fails, as across devices" => sub {
+    plan skip_all => "Not tested on Windows" if $IS_WIN32;
     test_cases( \@cross_device_cases,         1 );
-    test_cases( \@cross_device_symlink_cases, 1 ) if has_symlinks();
+    test_cases( \@cross_device_symlink_cases, 1 ) if $TEST_SYMLINKS;
 };
 
 done_testing;

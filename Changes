@@ -22,6 +22,17 @@ Revision history for Path-Tiny
     - `move` now returns the correct path after moving a directory. (#307,
       with thanks to Yuzu482)
 
+    [Documentation]
+
+    - Documented that symlinks on Windows are unreliable before Perl 5.38.
+
+    [Testing]
+
+    - Fixed symlink tests on Windows for Perl 5.38 or later, and skipped them
+      on earlier Perls, where symlinks have bugs. (#269, #271, #273, #277)
+
+    - Enabled tests on Windows for moving files and renaming directories.
+
 0.152     2026-12-25 07:24:39-05:00 America/New_York
 
     - No changes from 0.151-TRIAL

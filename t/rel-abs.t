@@ -178,17 +178,22 @@ subtest "relative on absolute paths with symlinks" => sub {
     #   AB_CDE->rel(AB_C..FG) - common point really AB - result depends on
     #   symlink resolution
     #
-    $cwd->child("A/B")->mkdir;
-    symlink $deep, "A/B/C" or die "$!";
-    $path = $cwd->child("A/B/C/D/E");
-    $path->mkdir;
-    $base = $cwd->child("A/B/C/../F/G");
-    $base->mkdir;
-    $expect = $path->relative( $deep->parent->child("F/G")->realpath );
-    is( $path->relative($base), $expect, "AB_CDE->rel(AB_C..FG)" );
-    $cwd->child("A")->remove_tree;
-    $deep->remove_tree;
-    $deep->mkdir;
+    # Not possible on Windows, where path() collapses C/.. without checking
+    # whether C is a symlink.
+    #
+    if ( $^O ne 'MSWin32' ) {
+        $cwd->child("A/B")->mkdir;
+        symlink $deep, "A/B/C" or die "$!";
+        $path = $cwd->child("A/B/C/D/E");
+        $path->mkdir;
+        $base = $cwd->child("A/B/C/../F/G");
+        $base->mkdir;
+        $expect = $path->relative( $deep->parent->child("F/G")->realpath );
+        is( $path->relative($base), $expect, "AB_CDE->rel(AB_C..FG)" );
+        $cwd->child("A")->remove_tree;
+        $deep->remove_tree;
+        $deep->mkdir;
+    }
 
     # (f) updirs in new base [files exist]
     #

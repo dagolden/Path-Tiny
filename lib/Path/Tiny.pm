@@ -2729,6 +2729,10 @@ open a read handle and take a shared lock instead will open a read-write
 handle and take an exclusive lock.  If the user does not have write
 permission, no lock will be used.
 
+=head2 Symlinks on Windows
+
+Symlinks on Windows are unreliable before Perl 5.38 due to bugs in Perl itself.
+
 =head2 utf8 vs UTF-8
 
 All the C<*_utf8> methods by default use C<:encoding(UTF-8)> -- either as

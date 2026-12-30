@@ -462,8 +462,9 @@ SKIP: {
     ok symlink $link => $link2;
     $link2->spew("Hello Perl\n");
     ok -l $link2, 'path is still symbolic link after spewing';
-    is readlink($link2), $link, 'symbolic link is available after spewing';
-    is readlink($link),  $file, 'symbolic link is available after spewing';
+    # path() because readlink returns backslashes on Windows
+    is path( readlink($link2) ), $link, 'symbolic link is available after spewing';
+    is path( readlink($link) ),  $file, 'symbolic link is available after spewing';
     is $file->slurp, "Hello Perl\n",
       'spewing follows the link and replace the destination instead';
 }

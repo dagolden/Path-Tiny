@@ -32,8 +32,12 @@ sub has_symlinks {
         return unless $Config{d_symlink};
         return $ENV{MSYS} =~ /winsymlinks:nativestrict/;
     } elsif ($^O eq 'MSWin32') {
-        # Perl 5.33.5 adds symlink support for MSWin32 but needs elevated
-        # privileges so verify if we can use it for testing.
+        # Perl 5.33.5 added symlink support for MSWin32, but bugs in readlink,
+        # symlink and lstat weren't fixed until 5.38. See perl5380delta.
+        return if "$]" < 5.038;
+
+        # Creating symlinks needs elevated privileges and a filesystem that
+        # supports them, so verify if we can use them for testing.
         my $wd=tempd();
         open my $fh, ">", "foo";
         return eval { symlink "foo", "bar" };

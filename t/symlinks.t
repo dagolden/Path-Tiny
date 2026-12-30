@@ -24,7 +24,8 @@ subtest "relative symlinks with updir" => sub {
     ok -f $foo, "it's a file";
     ok -l $bar, "it's a link";
 
-    is readlink $bar, "../foo", "the link seems right";
+    # path() because readlink returns backslashes on Windows
+    is path( readlink $bar ), "../foo", "the link seems right";
     is abs_path($bar), $foo, "abs_path gets's it right";
 
     is $bar->realpath, $foo, "realpath get's it right";
