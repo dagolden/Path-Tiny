@@ -1029,7 +1029,9 @@ sub edit_lines {
 
     local $_;
     while (! eof($in_fh) ) {
-        defined( $_ = readline($in_fh) ) or $self->_throw('readline');
+        # limited to the read so the callback sees the caller's $/
+        $_ = do { local $/ = "\n"; readline($in_fh) };
+        defined($_) or $self->_throw('readline');
         $cb->();
         $temp_fh->print($_) or $self->_throw('print', $temp);
     }

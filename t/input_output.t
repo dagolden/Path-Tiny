@@ -543,6 +543,32 @@ subtest "edit" => sub {
     );
 };
 
+subtest 'edit_lines ignores the input record separator' => sub {
+    for my $separator ( undef, "|" ) {
+        my $label = defined $separator ? "custom separator" : "slurp mode";
+        my $file  = Path::Tiny->tempfile;
+        $file->spew("a|b\nc\n");
+
+        local $/ = $separator;
+        my ( @lines, @callback_separators );
+        $file->edit_lines(
+            sub {
+                push @lines,               $_;
+                push @callback_separators, $/;
+                s/\A/> /;
+            }
+        );
+        is_deeply( \@lines, [ "a|b\n", "c\n" ], "$label: callback gets each line" );
+        is_deeply(
+            \@callback_separators,
+            [ $separator, $separator ],
+            "$label: callback sees the caller's separator"
+        );
+        is( $file->slurp, "> a|b\n> c\n", "$label: file is edited" );
+        is( $/,           $separator,     "$label: separator preserved" );
+    }
+};
+
 subtest "edit_lines_utf8" => sub {
     my $file = Path::Tiny->tempfile;
     $file->spew_utf8("Foo\nBar\nBaz\nQuux\n");
