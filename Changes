@@ -31,6 +31,8 @@ Revision history for Path-Tiny
     - `edit_lines`, `edit_lines_raw` and `edit_lines_utf8` now split on newlines
       even if the caller has changed `$/`.
 
+    - `mkpath` threw with an incorrect method name (`mkdir`). Fixed.
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in

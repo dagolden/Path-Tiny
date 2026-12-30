@@ -1556,7 +1556,7 @@ sub mkpath {
 
     $args = {} unless defined $args;
     if (@rest || (defined $args && ref $args ne 'HASH')) {
-        $self->_throw('mkdir', undef, "method argument was given, but was not a hash reference");
+        $self->_throw('mkpath', undef, "method argument was given, but was not a hash reference");
     }
 
     my $err;
