@@ -1570,13 +1570,14 @@ sub mkpath {
 
     path("foo.txt")->move("bar.txt");
 
-Moves the current path to the given destination using L<File::Copy>'s
-C<move> function. Upon success, returns the C<Path::Tiny> object for the
-newly moved file.
+Moves the current path to the given destination. Upon success, returns the
+C<Path::Tiny> object for the newly moved file or directory.
 
-If the destination already exists and is a directory, and the source is not a
-directory, then the source file will be renamed into the directory
-specified by the destination.
+If the source is not a directory, it is moved using L<File::Copy>'s C<move>
+function.  If the destination already exists and is a directory, then the source
+file will be renamed into the directory specified by the destination.  An
+existing file at the final location will be replaced, but an existing directory
+there throws an exception.
 
 If possible, move() will simply rename the file. Otherwise, it
 copies the file to the new location and deletes the original. If an
@@ -1584,19 +1585,44 @@ error occurs during this copy-and-delete process, you may be left
 with a (possibly partial) copy of the file under the destination
 name.
 
+If the source is a directory or a symlink to one, it is only ever renamed, and
+to exactly the given destination. Unlike the Unix C<mv> command, it is never
+moved into an existing directory.  An exception is thrown if it can't be
+renamed, such as when the destination is on a different filesystem.
+
 Current API available since 0.124. Prior versions used Perl's
 -built-in (and less robust) L<rename|perlfunc/rename> function
-and did not return an object.
+and did not return an object. As of 0.154, directory moves are limited to
+renaming.
 
 =cut
 
 sub move {
     my ( $self, $dest ) = @_;
-    require File::Copy;
-    File::Copy::move( $self->[PATH], $dest )
-      or $self->_throw( 'move', $self->[PATH] . "' -> '$dest" );
+    my $source = $self->[PATH];
 
-    return -d $dest ? _path( $dest, $self->basename ) : _path($dest);
+    # Directories only support rename. Don't use File::Copy or try to emulate 'mv' semantics.
+    # File::Copy would fail, but clobber a dir -> existing file attempt.
+    if ( -d $source ) {
+        rename( $source, $dest ) or $self->_throw( 'move', "$source' -> '$dest" );
+        return _path($dest);
+    }
+
+    # Same rule as File::Copy, which doesn't report where the file went
+    my $target = -d $dest ? _path( $dest, $self->basename ) : _path($dest);
+
+    # Throw when source is a file and the target inside the destination is a
+    # directory. A file is allowed to clobber a target when it's a file, but
+    # File::Copy would put the file inside a directory target, which is
+    # surprising behavior.
+    $self->_throw( 'move', "$source' -> '$target", "target is a directory" )
+      if -d $target->[PATH] && !-l $target->[PATH];
+
+    require File::Copy;
+    File::Copy::move( $source, $dest )
+      or $self->_throw( 'move', "$source' -> '$dest" );
+
+    return $target;
 }
 
 =method openr, openw, openrw, opena
