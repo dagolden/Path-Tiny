@@ -2,6 +2,11 @@ Revision history for Path-Tiny
 
 {{$NEXT}}
 
+    [Additions]
+
+    - Added `with_extension` method to get a path with a different extension.
+      (#292, with thanks to Alex, asb-capfan)
+
     [Changes]
 
     - `move` now only renames directories, and symlinks to directories, instead

@@ -2505,45 +2505,54 @@ sub volume {
     return $self->[VOL];
 }
 
-=method change_extension
+=method with_extension
 
-    my $foo = path('C:/mydir/myfile.com.extension');
-    my $renamed_foo = $foo->change_extension('.old');
+    $path = path("foo.txt")->with_extension("md");     # foo.md
+    $path = path("foo.tar.gz")->with_extension("bz2"); # foo.tar.bz2
+    $path = path("foo.txt")->with_extension("");       # foo
 
-Changes the extension of a path.
+Returns a new C<Path::Tiny> object with the last extension of the path replaced
+by the given one, or with the given one added if the path has no extension.
+This does not rename any file; see L</move> for that.
 
-Returns a new Path::Tiny object with a different extension. The argument is a
-string representing the new extension or undef to remove an extension.
+A leading period on the new extension is optional.  If the new extension is
+undefined, an empty string or just a period, the last extension is removed.
 
-If path has no extension, and extension is not C<undef>, the returned path string contains extension appended to the end of path.
-If the last part of a path has a leading period (e.g. C<~/.bashrc>), it is not considered an extension.
+Leading periods in a filename don't start an extension, so C<.bashrc> has none.
 
-Current API available since 0.148.
+Throws an exception if the path is a root directory or its last component is
+exactly C<.> or C<..>.
+
+Current API available since 0.153.
 
 =cut
 
-sub change_extension {
-    my $self = shift;
-    my $new_extension = shift; # may be undef
-    
-    my $path_str = $self->stringify;
-    $path_str =~ s/\.[^.\/]+$//;  # Remove existing extension
-    
-    # If extension is undef, the returned string contains the specified path with its extension removed.
-    return path($path_str) unless defined $new_extension;
-    
-    if( $new_extension !~ m/^\./ ) {
-        # add leading period if there is no period
-        $new_extension = '.' . $new_extension;
-    }
-    
-    # Add extension and construct the new path
-    my $new_path = _path($path_str . $new_extension);
-    
-    return $new_path;
+# anchored because retrying at each character is slow on long paths
+my $PATH_WITH_EXTENSION = qr{
+    \A
+    (               # keep:
+        (?: .*/ )?  #   directory, if any
+        \.*         #   leading periods, which don't start an extension
+        [^/.]       #   at least one non-period, non-separator character
+        [^/]*       #   rest of the name, up to the last period
+    )
+    \. [^/.]*       # drop: last period and the extension, maybe empty
+    \z
+}xs;
+
+sub with_extension {
+    my ( $self, $extension ) = @_;
+    $self->_throw( 'with_extension', $self->[PATH], "path has no filename" )
+      if $self->basename =~ /\A\.{0,2}\z/;
+
+    $extension = '' unless defined $extension;
+    $extension =~ s/\A\.//;
+
+    ( my $new_path = $self->[PATH] ) =~ s/$PATH_WITH_EXTENSION/$1/;
+    $new_path .= ".$extension" if length $extension;
+
+    return _path($new_path);
 }
-
-
 
 package Path::Tiny::Error;
 
