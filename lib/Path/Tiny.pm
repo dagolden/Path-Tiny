@@ -1277,6 +1277,8 @@ sub is_rootdir {
 Returns true if the C<Path::Tiny> object was created by C<tempfile> or
 C<tempdir>.  Returns false otherwise.
 
+Current API available since 0.153.
+
 =cut
 
 sub is_temporary { defined $_[0]->[TEMP] }
@@ -1592,7 +1594,7 @@ renamed, such as when the destination is on a different filesystem.
 
 Current API available since 0.124. Prior versions used Perl's
 -built-in (and less robust) L<rename|perlfunc/rename> function
-and did not return an object. As of 0.154, directory moves are limited to
+and did not return an object. As of 0.153, directory moves are limited to
 renaming.
 
 =cut

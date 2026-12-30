@@ -7,6 +7,9 @@ Revision history for Path-Tiny
     - Added `with_extension` method to get a path with a different extension.
       (#292, with thanks to Alex, asb-capfan)
 
+    - Added `is_temporary` method to check whether a path object was created by
+      `tempfile` or `tempdir`. (#310, with thanks to Diab Jerius)
+
     [Changes]
 
     - `move` now only renames directories, and symlinks to directories, instead
@@ -22,7 +25,14 @@ Revision history for Path-Tiny
     - `move` now returns the correct path after moving a directory. (#307,
       with thanks to Yuzu482)
 
+    - `lines`, `lines_raw` and `lines_utf8` now split on newlines even if the
+      caller has changed `$/`. (#297, with thanks to Yuzu482)
+
     [Documentation]
+
+    - Clarified the docs for `basename`, `is_file` and negative counts in
+      `lines`. (with thanks to Philippe Bruhat, Aristotle Pagaltzis and
+      Brad Barden)
 
     - Documented that symlinks on Windows are unreliable before Perl 5.38.
 
