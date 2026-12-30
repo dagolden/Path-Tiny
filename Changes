@@ -2,6 +2,21 @@ Revision history for Path-Tiny
 
 {{$NEXT}}
 
+    [Changes]
+
+    - `move` now only renames directories, and symlinks to directories, instead
+      of using File::Copy::move.  Previously, if the rename failed, File::Copy
+      could delete an existing destination file before the exception was thrown.
+
+    - `move` now throws an exception when moving a file into a directory that
+      contains a directory of the same name.  Previously, the file was put
+      inside that inner directory.
+
+    [Bug fixes]
+
+    - `move` now returns the correct path after moving a directory. (#307,
+      with thanks to Yuzu482)
+
 0.152     2026-12-25 07:24:39-05:00 America/New_York
 
     - No changes from 0.151-TRIAL
