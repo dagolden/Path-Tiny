@@ -1279,10 +1279,7 @@ C<tempdir>.  Returns false otherwise.
 
 =cut
 
-sub is_temporary {
-    my ($self) = @_;
-    !!eval { $self->cached_temp; 1 };
-}
+sub is_temporary { defined $_[0]->[TEMP] }
 
 =method iterator
 
