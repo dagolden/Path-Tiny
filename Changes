@@ -44,6 +44,9 @@ Revision history for Path-Tiny
 
     - Documented that symlinks on Windows are unreliable before Perl 5.38.
 
+    - Added a security policy in SECURITY.md. (#308, with thanks to Robert
+      Rothenberg)
+
     [Testing]
 
     - Fixed symlink tests on Windows for Perl 5.38 or later, and skipped them
