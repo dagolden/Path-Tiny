@@ -140,5 +140,41 @@ subtest "si format" => sub {
     }
 };
 
+# These are pairs rather than hash keys because perls without 64-bit integers
+# lose precision when stringifying numbers this large.
+subtest "largest units" => sub {
+    my %tests = (
+        ls => [
+            [ $kib**4,                  "1.0 T" ],
+            [ ( $kib - 1 ) * $kib**4,   "1023 T" ],
+            [ ( $kib - 0.5 ) * $kib**4, "1.0 P" ],
+            [ $kib**5,                  "1.0 P" ],
+            [ ( $kib - 1 ) * $kib**5,   "1023 P" ],
+            [ ( $kib - 0.5 ) * $kib**5, "1.0 E" ],
+            [ $kib**6,                  "1.0 E" ],
+            [ 2**63,                    "8.0 E" ], # signed 64-bit limit
+        ],
+        si => [
+            [ $kb**4,                 "1.0 TB" ],
+            [ ( $kb - 1 ) * $kb**4,   "999 TB" ],
+            [ ( $kb - 0.5 ) * $kb**4, "1.0 PB" ],
+            [ $kb**5,                 "1.0 PB" ],
+            [ ( $kb - 1 ) * $kb**5,   "999 PB" ],
+            [ ( $kb - 0.5 ) * $kb**5, "1.0 EB" ],
+            [ $kb**6,                 "1.0 EB" ],
+            [ 2**63,                  "9.3 EB" ],
+        ],
+    );
+    $tests{iec} = [ map { [ $_->[0], "$_->[1]iB" ] } @{ $tests{ls} } ];
+
+    for my $format ( sort keys %tests ) {
+        my $opts = Path::Tiny::_formats($format);
+        for my $case ( @{ $tests{$format} } ) {
+            my ( $size, $want ) = @$case;
+            is( Path::Tiny::_human_size( $size, @$opts ), $want, "$format: $size" );
+        }
+    }
+};
+
 done_testing;
 # COPYRIGHT

@@ -33,6 +33,9 @@ Revision history for Path-Tiny
 
     - `mkpath` threw with an incorrect method name (`mkdir`). Fixed.
 
+    - `size_human` now supports sizes of a petabyte or more.  Previously, it
+      warned and left off the unit. (#331, with thanks to xzsxhcs)
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in

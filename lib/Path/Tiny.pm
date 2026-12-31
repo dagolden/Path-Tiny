@@ -2059,9 +2059,9 @@ Current API available since 0.122.
 sub size { -s $_[0]->[PATH] }
 
 my %formats = (
-    'ls'  => [ 1024, log(1024), [ "", map { " $_" } qw/K M G T/ ] ],
-    'iec' => [ 1024, log(1024), [ "", map { " $_" } qw/KiB MiB GiB TiB/ ] ],
-    'si'  => [ 1000, log(1000), [ "", map { " $_" } qw/kB MB GB TB/ ] ],
+    'ls'  => [ 1024, log(1024), [ "", map { " $_" } qw/K M G T P E/ ] ],
+    'iec' => [ 1024, log(1024), [ "", map { " $_" } qw/KiB MiB GiB TiB PiB EiB/ ] ],
+    'si'  => [ 1000, log(1000), [ "", map { " $_" } qw/kB MB GB TB PB EB/ ] ],
 );
 
 sub _formats { return $formats{$_[0]} }
