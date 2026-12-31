@@ -23,7 +23,7 @@ $err = exception {
 like( $err, qr/Invalid option\(s\) for visit: wibble/, "visit bad args" );
 
 # these set their own binmode, so they take no options at all
-for my $m (qw/slurp_raw slurp_utf8/) {
+for my $m (qw/slurp_raw slurp_utf8 spew_raw spew_utf8/) {
     for my $opt (qw/chomp binmode/) {
         $err = exception { path("foo")->$m( { $opt => 1 } ) };
         like( $err, qr/Invalid option\(s\) for $m: $opt/, "$m rejects $opt" );
@@ -59,6 +59,13 @@ for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
 {
     my $file = Path::Tiny->tempfile;
     $file->spew_raw("foo\n");
+    for my $m (qw/spew_raw spew_utf8/) {
+        $err = exception { $file->$m( { binmode => ":raw" }, "bar\n" ) };
+        like( $err, qr/Invalid option\(s\) for $m: binmode/, "$m rejects options before data" );
+        is( $file->slurp_raw, "foo\n", "$m with options leaves file alone" );
+        $file->$m( {}, "foo\n" );
+        is( $file->slurp_raw, "foo\n", "$m with empty hashref writes only data" );
+    }
     for my $opts ( undef, {} ) {
         my $label = defined $opts ? "empty hashref" : "undef";
         for my $m (qw/slurp_raw slurp_utf8/) {

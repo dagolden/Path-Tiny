@@ -36,6 +36,10 @@ Revision history for Path-Tiny
     - `edit_lines`, `edit_lines_raw` and `edit_lines_utf8` now split on newlines
       even if the caller has changed `$/`.
 
+    - `spew_raw` and `spew_utf8` now throw an exception if given any options.
+      Previously, the options hash reference was written to the file as text,
+      like `HASH(0x...)`.
+
     - `mkpath` threw with an incorrect method name (`mkdir`). Fixed.
 
     - `size_human` now supports sizes of a petabyte or more.  Previously, it

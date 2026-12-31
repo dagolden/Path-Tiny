@@ -2224,6 +2224,9 @@ C<spew_utf8> is like C<spew> with a C<binmode> of C<:unix:encoding(UTF-8)>
 0.58+ is installed, a raw, unbuffered spew will be done instead on the data
 encoded with C<Unicode::UTF8>.
 
+C<spew_raw> and C<spew_utf8> take no options and throw an exception if given
+any.
+
 B<NOTE>: because the file is written to a temporary file and then renamed, the
 new file will wind up with permissions based on your current umask.  This is a
 feature to protect you from a race condition that would otherwise give
@@ -2275,9 +2278,14 @@ sub spew {
     return $temp->move($resolved_path);
 }
 
-sub spew_raw { splice @_, 1, 0, { binmode => ":unix" }; goto &spew }
+sub spew_raw {
+    _get_args( splice @_, 1, 1 ) if ref $_[1] eq 'HASH';
+    splice @_, 1, 0, { binmode => ":unix" };
+    goto &spew;
+}
 
 sub spew_utf8 {
+    _get_args( splice @_, 1, 1 ) if ref $_[1] eq 'HASH';
     if ( defined($HAS_UU) ? $HAS_UU : ( $HAS_UU = _check_UU() ) ) {
         my $self = shift;
         spew(
