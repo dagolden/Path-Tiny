@@ -944,7 +944,7 @@ An optional hash reference may be used to pass options.  The only option is
 C<binmode>, which is passed to C<slurp> and C<spew>.
 
 C<edit_utf8> and C<edit_raw> act like their respective C<slurp_*> and
-C<spew_*> methods.
+C<spew_*> methods.  They take no options and throw an exception if given any.
 
 Current API available since 0.077.
 
@@ -967,7 +967,8 @@ sub edit {
 
 # this is done long-hand to benefit from slurp_utf8 optimizations
 sub edit_utf8 {
-    my ( $self, $cb ) = @_;
+    my ( $self, $cb, $args ) = @_;
+    _get_args($args);
     Carp::croak("Callback for edit_utf8() must be a code reference")
       unless defined($cb) && ref($cb) eq 'CODE';
 
@@ -978,7 +979,12 @@ sub edit_utf8 {
     return;
 }
 
-sub edit_raw { $_[2] = { binmode => ":unix" }; goto &edit }
+sub edit_raw {
+    my ( $self, $cb, $args ) = @_;
+    _get_args($args);
+    @_ = ( $self, $cb, { binmode => ":unix" } );
+    goto &edit;
+}
 
 =method edit_lines, edit_lines_utf8, edit_lines_raw
 
@@ -1003,6 +1009,9 @@ C<:raw>.
 C<edit_lines_utf8> is like C<edit_lines> with a buffered C<binmode>
 C<:raw:encoding(UTF-8)> (or C<:raw:utf8_strict> with
 L<PerlIO::utf8_strict>).
+
+C<edit_lines_raw> and C<edit_lines_utf8> take no options and throw an exception
+if given any.
 
 Current API available since 0.077.
 
@@ -1042,14 +1051,21 @@ sub edit_lines {
     return $temp->move($resolved_path);
 }
 
-sub edit_lines_raw { $_[2] = { binmode => ":raw" }; goto &edit_lines }
+sub edit_lines_raw {
+    my ( $self, $cb, $args ) = @_;
+    _get_args($args);
+    @_ = ( $self, $cb, { binmode => ":raw" } );
+    goto &edit_lines;
+}
 
 sub edit_lines_utf8 {
+    my ( $self, $cb, $args ) = @_;
+    _get_args($args);
     if ( defined($HAS_PU) ? $HAS_PU : ( $HAS_PU = _check_PU() ) ) {
-        $_[2] = { binmode => ":raw:utf8_strict" };
+        @_ = ( $self, $cb, { binmode => ":raw:utf8_strict" } );
     }
     else {
-        $_[2] = { binmode => ":raw:encoding(UTF-8)" };
+        @_ = ( $self, $cb, { binmode => ":raw:encoding(UTF-8)" } );
     }
     goto &edit_lines;
 }
@@ -2120,6 +2136,9 @@ unbuffered, raw slurp will be done instead and the result decoded with
 C<Unicode::UTF8>. This is just as strict and is roughly an order of
 magnitude faster than using C<:encoding(UTF-8)>.
 
+C<slurp_raw> and C<slurp_utf8> take no options and throw an exception if given
+any.  To remove a trailing newline, use C<chomp> on the result.
+
 B<Note>: C<slurp> and friends lock the filehandle before slurping.  If
 you plan to slurp from a file created with L<File::Temp>, be sure to
 close other handles or open without locking to avoid a deadlock:
@@ -2160,18 +2179,26 @@ sub slurp {
     }
 }
 
-sub slurp_raw { $_[1] = { binmode => ":unix" }; goto &slurp }
+# assign to @_, not $_[1], which would overwrite the caller's variable
+sub slurp_raw {
+    my ( $self, $args ) = @_;
+    _get_args($args);
+    @_ = ( $self, { binmode => ":unix" } );
+    goto &slurp;
+}
 
 sub slurp_utf8 {
+    my ( $self, $args ) = @_;
+    _get_args($args);
     if ( defined($HAS_UU) ? $HAS_UU : ( $HAS_UU = _check_UU() ) ) {
-        return Unicode::UTF8::decode_utf8( slurp( $_[0], { binmode => ":unix" } ) );
+        return Unicode::UTF8::decode_utf8( slurp( $self, { binmode => ":unix" } ) );
     }
     elsif ( defined($HAS_PU) ? $HAS_PU : ( $HAS_PU = _check_PU() ) ) {
-        $_[1] = { binmode => ":unix:utf8_strict" };
+        @_ = ( $self, { binmode => ":unix:utf8_strict" } );
         goto &slurp;
     }
     else {
-        $_[1] = { binmode => ":unix:encoding(UTF-8)" };
+        @_ = ( $self, { binmode => ":unix:encoding(UTF-8)" } );
         goto &slurp;
     }
 }

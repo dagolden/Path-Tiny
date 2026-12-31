@@ -20,6 +20,11 @@ Revision history for Path-Tiny
       contains a directory of the same name.  Previously, the file was put
       inside that inner directory.
 
+    - `slurp_raw`, `slurp_utf8`, `edit_raw`, `edit_utf8`, `edit_lines_raw` and
+      `edit_lines_utf8` now throw an exception if given any options.
+      Previously, options were silently ignored. (#281, with thanks to
+      Keith Carangelo)
+
     [Bug fixes]
 
     - `move` now returns the correct path after moving a directory. (#307,

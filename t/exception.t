@@ -22,9 +22,25 @@ $err = exception {
 };
 like( $err, qr/Invalid option\(s\) for visit: wibble/, "visit bad args" );
 
+# these set their own binmode, so they take no options at all
+for my $m (qw/slurp_raw slurp_utf8/) {
+    for my $opt (qw/chomp binmode/) {
+        $err = exception { path("foo")->$m( { $opt => 1 } ) };
+        like( $err, qr/Invalid option\(s\) for $m: $opt/, "$m rejects $opt" );
+    }
+}
+for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
+    for my $opt (qw/chomp binmode/) {
+        $err = exception {
+            path("foo")->$m( sub { 1 }, { $opt => 1 } );
+        };
+        like( $err, qr/Invalid option\(s\) for $m: $opt/, "$m rejects $opt" );
+    }
+}
+
 # exclude append/spew because they handle hash/not-hash themselves
 my $scalar = [qw/array ref/];
-for my $m (qw/iterator lines lines_raw lines_utf8 slurp/) {
+for my $m (qw/iterator lines lines_raw lines_utf8 slurp slurp_raw slurp_utf8/) {
     $err = exception { path("foo")->$m($scalar) };
     like( $err, qr/Options for $m must be a hash reference/, "$m not hashref" );
 }
@@ -32,6 +48,31 @@ $err = exception {
     path("foo")->visit( sub { 1 }, $scalar );
 };
 like( $err, qr/Options for visit must be a hash reference/, "visit not hashref" );
+for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
+    $err = exception {
+        path("foo")->$m( sub { 1 }, $scalar );
+    };
+    like( $err, qr/Options for $m must be a hash reference/, "$m not hashref" );
+}
+
+# empty options are still accepted, including when the variable is reused
+{
+    my $file = Path::Tiny->tempfile;
+    $file->spew_raw("foo\n");
+    for my $opts ( undef, {} ) {
+        my $label = defined $opts ? "empty hashref" : "undef";
+        for my $m (qw/slurp_raw slurp_utf8/) {
+            for my $try ( 1, 2 ) {
+                is( exception { $file->$m($opts) }, '', "$m with $label, call $try" );
+            }
+        }
+        for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
+            for my $try ( 1, 2 ) {
+                is( exception { $file->$m( sub { 1 }, $opts ) }, '', "$m with $label, call $try" );
+            }
+        }
+    }
+}
 
 done_testing;
 # COPYRIGHT
