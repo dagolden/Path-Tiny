@@ -25,8 +25,11 @@ a list of dependencies to satisfy.
 
 You can run tests directly using the `prove` tool:
 
-    $ prove -l
+    $ prove -l -j8
     $ prove -lv t/some_test_file.t
+
+The `-j8` option runs up to eight test files in parallel, which is much faster
+than running them one at a time. Adjust the number to suit your machine.
 
 For most of my distributions, `prove` is entirely sufficient for you to test any
 patches you have. I use `prove` for 99% of my testing during development.
