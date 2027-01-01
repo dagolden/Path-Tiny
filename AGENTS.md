@@ -31,10 +31,13 @@ metadata, perlcritic and minimum Perl version:
   tell the user about any change instead of committing it with other work.
 - A failed run leaves its build in `.build/`. Run `dzil clean` when done with it.
 
-Many files don't match current `perltidy` output. Don't tidy whole files; tidy
-to a temporary file and apply only the differences on lines you changed:
+All Perl files in `lib` and `t` are tidy; keep them that way. After editing and
+before every commit, tidy the files you changed:
 
-    perltidy -pro=.perltidyrc lib/Path/Tiny.pm -st | diff lib/Path/Tiny.pm -
+    tidyall -g              # skips untracked files; git add new ones first
+
+If it reformats lines you didn't touch, the perltidy version has probably
+changed. Tell the user instead of mixing that reformatting into your commit.
 
 ## Constraints
 
