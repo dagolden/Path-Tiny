@@ -8,8 +8,39 @@ usual files you might expect are not in the repository, but are generated at
 release time, as is much of the documentation.  Some generated files are
 kept in the repository as a convenience (e.g. Makefile.PL or cpanfile).
 
-Generally, **you do not need Dist::Zilla to contribute patches**.  You do need
+Generally, **you do not need Dist::Zilla to work on the code**.  You do need
 Dist::Zilla to create a tarball.  See below for guidance.
+
+### What to contribute
+
+**Please open an issue instead of a pull request.** I use AI tools in my own
+work, and writing a fix with them is usually easier for me than reviewing
+someone else's code.
+
+The most useful issue describes a problem you actually hit and includes a
+failing test or short script that reproduces it. If you have worked out a fix,
+describe the approach. If you used AI to find it, include a prompt I can give
+to my own tools.
+
+Please don't report theoretical edge cases. If you didn't hit the problem in
+real code, describe a realistic program that would. Every change risks breaking
+existing users, so "this could theoretically fail" isn't enough.
+
+Security issues are the exception: you needn't have hit one in practice, but
+you do need a realistic attack scenario and a working reproducer. Report them
+privately, following `SECURITY.md`, not in a public issue or pull request.
+
+### Using AI
+
+I don't mind if you use AI. The standards are the same however the work was
+produced:
+
+- **Understand what you submit.** Run the reproducer yourself, check that the
+  problem is real, and be ready to answer questions in your own words.
+- **Say that you used AI.** A sentence is enough, and it won't count against
+  you.
+
+I may close speculative or unverified submissions without a detailed reply.
 
 ### Getting dependencies
 
@@ -34,14 +65,6 @@ than running them one at a time. Adjust the number to suit your machine.
 For most of my distributions, `prove` is entirely sufficient for you to test any
 patches you have. I use `prove` for 99% of my testing during development.
 
-### Code style and tidying
-
-Please try to match any existing coding style.  If there is a `.perltidyrc`
-file, please install Perl::Tidy and use perltidy before submitting patches.
-
-If there is a `tidyall.ini` file, you can also install Code::TidyAll and run
-`tidyall` on a file or `tidyall -a` to tidy all files.
-
 ### Patching documentation
 
 Much of the documentation Pod is generated at release time.  Some is
@@ -54,15 +77,13 @@ the documentation you see.
 If you see typos or documentation issues in the generated docs, please
 email or open a bug ticket instead of patching.
 
-### Where to send patches and pull requests
+### Where to send issues and patches
 
-If you found this distribution on Github, sending a pull-request is the
-best way to contribute.
+Open a Github issue for bugs, documentation problems, and feature ideas. If you
+already have a patch, link to it or attach it to the issue. Please send a
+pull request only if I ask for one in the issue.
 
-If a pull-request isn't possible, a bug ticket with a patch file is the
-next best option.
-
-As a last resort, an email to the author(s) is acceptable.
+If you can't use Github, an email to the author(s) is acceptable.
 
 ## Installing and using Dist::Zilla
 
