@@ -486,4 +486,24 @@ SKIP: {
 ##  $t->child('foo')->remove;
 ##}
 
+for my $no_flock ( 0, 1 ) {
+    subtest "filehandle exclusive, PERL_PATH_TINY_NO_FLOCK=$no_flock" => sub {
+        my $dir = Path::Tiny->tempdir;
+        local $ENV{PERL_PATH_TINY_NO_FLOCK} = $no_flock;
+        for my $opentype ( ">", "+>" ) {
+            my $file = $dir->child("exists");
+            $file->spew("original");
+            my $err = exception { $file->filehandle( { exclusive => 1 }, $opentype ) };
+            like( $err, qr/sysopen/, "$opentype: throws if file exists" );
+            is( $file->slurp, "original", "$opentype: file not truncated" );
+
+            my $new = $dir->child("new");
+            my $fh  = $new->filehandle( { exclusive => 1 }, $opentype );
+            ok( $fh, "$opentype: opens new file" );
+            close $fh;
+            $new->remove;
+        }
+    };
+}
+
 done_testing;

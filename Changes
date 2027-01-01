@@ -31,6 +31,11 @@ Revision history for Path-Tiny
     - `subsumes` is now faster, particularly when called on many different
       paths. (#318, with thanks to grr)
 
+    - The `spew*`, `edit*` and `edit_lines*` methods now keep the mode of an
+      existing file, except for the setuid, setgid and sticky bits.  Previously,
+      the mode was reset based on the umask.  The owner, group and ACLs are
+      still not kept. (#221, with thanks to Grinnz)
+
     [Bug fixes]
 
     - `move` now returns the correct path after moving a directory. (#307,
@@ -58,6 +63,11 @@ Revision history for Path-Tiny
       original absolute path.
 
     - `mkpath` threw with an incorrect method name (`mkdir`). Fixed.
+
+    - The `exclusive` option to `filehandle` is now honored for `>` and `+>` when
+      locking is unavailable or disabled.  Previously, it was ignored, so
+      atomic writes could overwrite an existing file with the same name as the
+      temporary file.
 
     - `size_human` now supports sizes of a petabyte or more.  Previously, it
       warned and left off the unit. (#331, with thanks to xzsxhcs)

@@ -63,6 +63,9 @@ sub _check_PU {
 
 my $HAS_FLOCK = $Config{d_flock} || $Config{d_fcntl_can_lock} || $Config{d_lockf};
 
+# chmod accepts file handles as of Perl 5.8.8
+my $HAS_FCHMOD = $] >= 5.008008 && $Config{d_fchmod};
+
 # notions of "root" directories differ on Win32: \\server\dir\ or C:\ or \
 my $SLASH      = qr{[\\/]};
 my $NOTSLASH   = qr{[^\\/]};
@@ -527,6 +530,30 @@ sub _replacement_path {
     return $temp;
 }
 
+# Opens a temp file for atomically replacing $self, which must already have
+# symlinks resolved. If $self is an existing file, the temp file gets its
+# mode, except setuid, setgid and sticky, as the owner might differ.
+sub _open_replacement {
+    my ( $self, $binmode ) = @_;
+    my $temp = $self->_replacement_path;
+
+    my $mode = ( CORE::stat( $self->[PATH] ) )[2];
+    $mode = -f _ ? $mode & 0777 : undef; ## no critic
+
+    # Set the mode at creation so that it's never looser than the original's
+    my %perms = defined $mode ? ( _perms => $mode ) : ();
+    my $fh = $temp->filehandle( { exclusive => 1, locked => 1, %perms }, ">", $binmode );
+
+    # Restore any bits removed by the umask. Some filesystems reject chmod, so
+    # only call it if needed.
+    if ( defined $mode && $mode != ( ( CORE::stat($fh) )[2] & 0777 ) ) { ## no critic
+        # Prefer the handle, as the path could have been swapped for a symlink
+        CORE::chmod( $mode, $HAS_FCHMOD ? $fh : $temp->[PATH] ) or $temp->_throw("chmod");
+    }
+
+    return ( $temp, $fh );
+}
+
 #--------------------------------------------------------------------------#
 # Public methods
 #--------------------------------------------------------------------------#
@@ -957,7 +984,8 @@ These are convenience methods that allow "editing" a file using a single
 callback argument. They slurp the file using C<slurp>, place the contents
 inside a localized C<$_> variable, call the callback function (without
 arguments), and then write C<$_> (presumably mutated) back to the
-file with C<spew>.
+file with C<spew>.  As with L</spew>, the file keeps its mode, but not its
+owner, group or ACLs.
 
 An optional hash reference may be used to pass options.  The only option is
 C<binmode>, which is passed to C<slurp> and C<spew>.
@@ -1016,7 +1044,8 @@ single callback argument.  They iterate over the file: for each line, the
 line is put into a localized C<$_> variable, the callback function is
 executed (without arguments) and then C<$_> is written to a temporary file.
 When iteration is finished, the temporary file is atomically renamed over
-the original.
+the original.  As with L</spew>, the file keeps its mode, but not its owner,
+group or ACLs.
 
 An optional hash reference may be used to pass options.  The only option is
 C<binmode>, which is passed to the method that open handles for reading and
@@ -1050,10 +1079,8 @@ sub edit_lines {
     # writing needs to follow the link and create the tempfile in the same
     # dir for later atomic rename
     my $resolved_path = $self->_resolve_symlinks;
-    my $temp          = $resolved_path->_replacement_path;
-
-    my $temp_fh = $temp->filehandle( { exclusive => 1, locked => 1 }, ">", $binmode );
-    my $in_fh   = $self->filehandle( { locked    => 1 },              '<', $binmode );
+    my ( $temp, $temp_fh ) = $resolved_path->_open_replacement($binmode);
+    my $in_fh = $self->filehandle( { locked => 1 }, '<', $binmode );
 
     local $_;
     while ( !eof($in_fh) ) {
@@ -1132,8 +1159,10 @@ locked with C<LOCK_SH>.  When using C<locked>, ">" or "+>" modes will delay
 truncation until after the lock is acquired.
 
 The C<exclusive> option causes the open() call to fail if the file already
-exists.  This corresponds to the O_EXCL flag to sysopen / open(2).
-C<exclusive> implies C<locked> and will set it for you if you forget it.
+exists.  This corresponds to the O_EXCL flag to sysopen / open(2).  It only
+works with the ">" and "+>" modes; with other modes, an existing file is opened
+as usual.  C<exclusive> implies C<locked> and will set it for you if you forget
+it.
 
 See C<openr>, C<openw>, C<openrw>, and C<opena> for sugar.
 
@@ -1147,7 +1176,8 @@ Current API available since 0.066.
 sub filehandle {
     my ( $self, @args ) = @_;
     my $args = ( @args && ref $args[0] eq 'HASH' ) ? shift @args : {};
-    $args = _get_args( $args, qw/locked exclusive/ );
+    # _perms is private: creation permissions, ignored unless exclusive with > or +>
+    $args = _get_args( $args, qw/locked exclusive _perms/ );
     $args->{locked} = 1 if $args->{exclusive};
     my ( $opentype, $binmode ) = @args;
 
@@ -1160,15 +1190,19 @@ sub filehandle {
     $binmode = "" unless defined $binmode;
 
     my ( $fh, $lock, $trunc );
-    if ( $HAS_FLOCK && $args->{locked} && !$ENV{PERL_PATH_TINY_NO_FLOCK} ) {
+    my $use_flock = $HAS_FLOCK && $args->{locked} && !$ENV{PERL_PATH_TINY_NO_FLOCK};
+    my $truncates = $opentype =~ /^\+?>\z/;
+    # exclusive needs sysopen even without locking
+    if ( $use_flock || ( $args->{exclusive} && $truncates ) ) {
         require Fcntl;
         # truncating file modes shouldn't truncate until lock acquired
-        if ( grep { $opentype eq $_ } qw( > +> ) ) {
+        if ($truncates) {
             # sysopen in write mode without truncation
             my $flags = $opentype eq ">" ? Fcntl::O_WRONLY() : Fcntl::O_RDWR();
             $flags |= Fcntl::O_CREAT();
             $flags |= Fcntl::O_EXCL() if $args->{exclusive};
-            sysopen( $fh, $self->[PATH], $flags ) or $self->_throw("sysopen");
+            my $perms = defined $args->{_perms} ? $args->{_perms} : 0666; ## no critic
+            sysopen( $fh, $self->[PATH], $flags, $perms ) or $self->_throw("sysopen");
 
             # fix up the binmode since sysopen() can't specify layers like
             # open() and binmode() can't start with just :unix like open()
@@ -1187,7 +1221,7 @@ sub filehandle {
             }
 
             # ask for lock and truncation
-            $lock  = Fcntl::LOCK_EX();
+            $lock  = Fcntl::LOCK_EX() if $use_flock;
             $trunc = 1;
         }
         elsif ( $^O eq 'aix' && $opentype eq "<" ) {
@@ -2272,11 +2306,20 @@ encoded with C<Unicode::UTF8>.
 C<spew_raw> and C<spew_utf8> take no options and throw an exception if given
 any.
 
-B<NOTE>: because the file is written to a temporary file and then renamed, the
-new file will wind up with permissions based on your current umask.  This is a
-feature to protect you from a race condition that would otherwise give
-different permissions than you might expect.  If you really want to keep the
-original mode flags, use L</append> with the C<truncate> option.
+If the file already exists, its mode is kept, except for the setuid, setgid and
+sticky bits.  Otherwise, the mode is based on your current umask.  Prior to
+0.153, the mode was always based on the umask.
+
+B<NOTE>: because the file is written to a temporary file and then renamed, only
+the mode is kept.  The owner, group and any ACLs will be those of a newly created
+file.  If the group changes, the group permissions will apply to the new group,
+which might give access to users who could not read the original.  If you really
+want to keep the original owner, group and ACLs, use L</append> with the
+C<truncate> option, which is not atomic.
+
+B<NOTE>: if other users can write to the directory, one of them could create the
+file first with a mode that lets them read what you write.  Don't write private
+data to such a directory.
 
 Current API available since 0.011.
 
@@ -2293,17 +2336,13 @@ sub spew {
     # writing needs to follow the link and create the tempfile in the same
     # dir for later atomic rename
     my $resolved_path = $self->_resolve_symlinks;
-    my $temp          = $resolved_path->_replacement_path;
 
-    my $fh;
-    my $ok = eval {
-        $fh = $temp->filehandle( { exclusive => 1, locked => 1 }, ">", $binmode );
-        1;
-    };
+    my ( $temp, $fh );
+    my $ok = eval { ( $temp, $fh ) = $resolved_path->_open_replacement($binmode); 1 };
     if ( !$ok ) {
         my $msg =
           ref($@) eq 'Path::Tiny::Error'
-          ? "error opening temp file '$@->{file}' for atomic write: $@->{err}"
+          ? "error opening temp file '$@->{file}' for atomic write: $@->{op}: $@->{err}"
           : "error opening temp file for atomic write: $@";
         $self->_throw( 'spew', $self->[PATH], $msg );
     }
