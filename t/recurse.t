@@ -66,6 +66,21 @@ subtest 'no symlinks' => sub {
     };
 };
 
+subtest 'starting path is not a directory' => sub {
+    my $wd = tempd;
+    path('aaaa.txt')->touch;
+
+    my $iter = path('aaaa.txt')->iterator;
+    is( $iter->(), 'aaaa.txt', "iterator returns file" );
+    is( $iter->(), undef,      "then is exhausted" );
+
+    my @files;
+    path('aaaa.txt')->visit( sub { push @files, "$_[0]" } );
+    is_deeply( \@files, ['aaaa.txt'], "visit calls back once with file" );
+
+    is( path('missing')->iterator->(), undef, "missing path returns nothing" );
+};
+
 subtest 'with symlinks' => sub {
     plan skip_all => "No symlink support"
       unless has_symlinks();

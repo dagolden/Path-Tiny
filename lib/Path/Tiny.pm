@@ -1317,6 +1317,9 @@ returns a C<Path::Tiny> object or undef when the iterator is exhausted.
 The current and parent directory entries ("." and "..") will not
 be included.
 
+If the path exists but is not a directory, the iterator returns only the path
+itself.  If the path does not exist, the iterator returns nothing.
+
 If the C<recurse> option is true, the iterator will walk the directory
 recursively, breadth-first.  If the C<follow_symlinks> option is also true,
 directory links will be followed recursively.  There is no protection against
@@ -1343,9 +1346,13 @@ sub iterator {
     my $self = shift;
     my $args = _get_args( shift, qw/recurse follow_symlinks/ );
     my @dirs = $self;
-    my $current;
+    my ( $current, $started );
     return sub {
         my $next;
+        if ( !$started++ && -e $self->[PATH] && !-d _ ) {
+            @dirs = ();
+            return $self;
+        }
         while (@dirs) {
             if ( ref $dirs[0] eq 'Path::Tiny' ) {
                 if ( !-r $dirs[0] ) {
@@ -2482,8 +2489,9 @@ sub touchpath {
 
     path("/tmp")->visit( \&callback, \%options );
 
-Executes a callback for each child of a directory.  It returns a hash
-reference with any state accumulated during iteration.
+Executes a callback for each child of a directory, or once for the path itself
+if it is not a directory.  It returns a hash reference with any state
+accumulated during iteration.
 
 The options are the same as for L</iterator> (which it uses internally):
 C<recurse> and C<follow_symlinks>.  Both default to false.

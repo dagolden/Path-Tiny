@@ -25,6 +25,9 @@ Revision history for Path-Tiny
       Previously, options were silently ignored. (#281, with thanks to
       Keith Carangelo)
 
+    - `iterator` and `visit` now return just the path itself when called on a
+      file.  Previously, they threw an exception. (#325, with thanks to grr)
+
     - `subsumes` is now faster, particularly when called on many different
       paths. (#318, with thanks to grr)
 
