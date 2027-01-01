@@ -67,6 +67,25 @@ for my $c (@symlink_free_cases) {
     is( path($path)->relative($base), $result, $label );
 }
 
+my @case_difference_cases =
+  $^O eq 'MSWin32'
+  ? (
+    [ "case differs: A->rel(A)",    "/Foo/Bar",            "/foo/bar",     "." ],
+    [ "case differs: AB->rel(A)",   "/Foo/Bar",            "/foo",         "Bar" ],
+    [ "case differs: ABC->rel(AD)", "/Foo/Bar/Baz",        "/foo/bam",     "../Bar/Baz" ],
+    [ "case differs: with volume",  "c:/WiNdOwS/System32", "C:/windows",   "System32" ],
+    [ "volume root",                "C:/Foo/Bar",          "C:/",          "Foo/Bar" ],
+  )
+  : (
+    [ "case differs: A->rel(A)",  "/Foo/Bar", "/foo/bar", "../../Foo/Bar" ],
+    [ "case differs: AB->rel(A)", "/Foo/Bar", "/foo",     "../Foo/Bar" ],
+  );
+
+for my $c (@case_difference_cases) {
+    my ( $label, $path, $base, $result ) = @$c;
+    is( path($path)->relative($base), $result, $label );
+}
+
 my @one_rel_from_root = (
     [ "A->rel(b) from rootdir", "/foo/bar", "baz",  "../foo/bar" ],
     [ "a->rel(B) from rootdir", "foo/bar",  "/baz", "../foo/bar" ],

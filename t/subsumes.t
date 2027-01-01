@@ -52,6 +52,13 @@ my @cases = (
         [ path("lib")->absolute => 't'                 => 0 ],
     ],
 
+    "case differences" => [
+        [ '/Foo' => '/foo'     => $IS_WIN32 ? 1 : 0 ],
+        [ '/foo' => '/FOO/bar' => $IS_WIN32 ? 1 : 0 ],
+        [ 'Foo'  => 'foo/bar'  => $IS_WIN32 ? 1 : 0 ],
+        [ '/Foo' => '/foobar'  => 0 ],
+    ],
+
     "updirs in paths" => [
         [ '/foo'        => '/foo/bar/baz/..' => 1 ],
         [ '/foo/bar'    => '/foo/bar/../baz' => $IS_WIN32 ? 0 : 1 ],
@@ -69,6 +76,7 @@ if ($IS_WIN32) {
         [ "C:/foo"    => "C:/foo"    => 1 ],
         [ "C:/foo"    => "C:/bar"    => 0 ],
         [ "C:/"       => "C:/foo"    => 1 ],
+        [ "C:/WINDOWS" => "c:/Windows/system32" => 1 ],
         [ "C:/"       => "D:/"       => 0 ],
         [ "${vol}foo" => "/foo"      => 1 ],
         [ $vol        => "/foo"      => 1 ],

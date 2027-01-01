@@ -1862,6 +1862,11 @@ process.  Given an original path "/A/B" and a new base "/A/C",
   account the possibility that not all path components might exist on the
   filesystem.
 
+On C<MSWin32>, paths are normalized to lower case for comparison, but the result
+keeps the case of the original path.  On other operating systems, comparison is
+case-sensitive.  Neither depends on whether the filesystem itself is
+case-sensitive.
+
 Current API available since 0.001.  New algorithm (that accounts for
 symlinks) available since 0.079.
 
@@ -1889,10 +1894,9 @@ sub relative {
 
     # if base is a prefix of self, chop prefix off self
     if ( $base->subsumes($self) ) {
-        $base = "" if $base->is_rootdir;
-        my $relative = "$self";
-        $relative =~ s{\A\Q$base/}{};
-        return _path(".", $relative);
+        # chop by length, as the prefix might differ in case
+        my $prefix_length = length( $base->[PATH] ) + ( $base->is_rootdir ? 0 : 1 );
+        return _path( ".", substr( $self->[PATH], $prefix_length ) );
     }
 
     # base is not a prefix, so must find a common prefix (even if root)
@@ -2362,6 +2366,10 @@ the filesystem with C<realpath>:
     my $p2 = path("foo/bar/../baz")->realpath;
     if ( $p1->subsumes($p2) ) { ... }
 
+On C<MSWin32>, paths are normalized to lower case for comparison.  On other
+operating systems, comparison is case-sensitive.  Neither depends on whether the
+filesystem itself is case-sensitive.
+
 Current API available since 0.048.
 
 =cut
@@ -2387,6 +2395,12 @@ sub subsumes {
     }
     elsif ( length $other->volume && !length $self->volume ) {
         $self = $self->absolute;
+    }
+
+    # Windows is usually case-insensitive
+    if ( IS_WIN32() ) {
+        $self  = _path( lc "$self" );
+        $other = _path( lc "$other" );
     }
 
     if ( $self->[PATH] eq '.' ) {
