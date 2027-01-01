@@ -30,7 +30,7 @@ sub has_symlinks {
     if ($^O eq 'msys') {
         # msys needs both `d_symlink` and a special environment variable
         return unless $Config{d_symlink};
-        return $ENV{MSYS} =~ /winsymlinks:nativestrict/;
+        return ( $ENV{MSYS} || '' ) =~ /winsymlinks:nativestrict/;
     } elsif ($^O eq 'MSWin32') {
         # Perl 5.33.5 added symlink support for MSWin32, but bugs in readlink,
         # symlink and lstat weren't fixed until 5.38. See perl5380delta.

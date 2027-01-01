@@ -7,8 +7,8 @@ use File::Glob;
 use Path::Tiny;
 use Cwd;
 
-my $IS_WIN32 = $^O eq 'MSWin32';
-my $IS_CYGWIN = $^O eq 'cygwin';
+# File::Spec and File::Glob may treat "\" as a directory separator here
+my $BACKSLASH_IS_SEPARATOR = $^O =~ /\A(?:MSWin32|cygwin|msys)\z/;
 
 use lib 't/lib';
 use TestUtils qw/exception/;
@@ -169,7 +169,7 @@ is $file->parent,  '/foo/baz';
         ['~idontthinkso{a}',         undef,                      'Test File::Glob metacharacter {'],
     );
 
-    if (! $IS_WIN32 && ! $IS_CYGWIN ) {
+    if ( ! $BACKSLASH_IS_SEPARATOR ) {
         push @tests, ['~idontthinkso\\x',      undef,                    'Test File::Glob metacharacter \\'];
     }
 
@@ -196,7 +196,7 @@ is $file->parent,  '/foo/baz';
         '~idont{think}so'   => '/home/idont{think}so',
         '~i{dont,think}so'  => '/home/i{dont,think}so',
     );
-    if ( ! $IS_WIN32 && ! $IS_CYGWIN ) {
+    if ( ! $BACKSLASH_IS_SEPARATOR ) {
         $mock{'~i?dont*think*so?'} = '/home/i?dont*think*so?';
     }
     my $orig_bsd_glob = \&File::Glob::bsd_glob;
