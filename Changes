@@ -25,6 +25,9 @@ Revision history for Path-Tiny
       Previously, options were silently ignored. (#281, with thanks to
       Keith Carangelo)
 
+    - `subsumes` is now faster, particularly when called on many different
+      paths. (#318, with thanks to grr)
+
     [Bug fixes]
 
     - `move` now returns the correct path after moving a directory. (#307,

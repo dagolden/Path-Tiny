@@ -2403,17 +2403,21 @@ sub subsumes {
         $other = _path( lc "$other" );
     }
 
-    if ( $self->[PATH] eq '.' ) {
-        return !!1; # cwd subsumes everything relative
-    }
-    elsif ( $self->is_rootdir ) {
+    return !!1 if $self->[PATH] eq '.'; # cwd subsumes everything relative
+
+    # rindex from 0 is a prefix check; a regex would be recompiled for each new path
+    my $is_prefix;
+    if ( $self->is_rootdir ) {
         # a root directory ("/", "c:/") already ends with a separator
-        return $other->[PATH] =~ m{^\Q$self->[PATH]\E};
+        $is_prefix = !rindex( $other->[PATH], $self->[PATH], 0 );
     }
     else {
         # exact match or prefix breaking at a separator
-        return $other->[PATH] =~ m{^\Q$self->[PATH]\E(?:/|\z)};
+        $is_prefix = !rindex( "$other->[PATH]/", "$self->[PATH]/", 0 );
     }
+
+    # false is an empty list in list context, as it was when this was a regex match
+    return $is_prefix || !wantarray ? $is_prefix : ();
 }
 
 =method touch

@@ -31,6 +31,7 @@ my @cases = (
         [ '/foo'     => '/foo/bar/baz/' => 1 ],
         [ '/'        => '/foo'          => 1 ],
         [ '/foo'     => '/bar'          => 0 ],
+        [ '/foo'     => '/foobar'       => 0 ],
         [ '/foo/bar' => '/foo/baz'      => 0 ],
     ],
 
@@ -100,6 +101,19 @@ while (@cases) {
         }
     };
 }
+
+subtest "return values by context" => sub {
+    for my $base ( '/', '/foo' ) {
+        my @list = path($base)->subsumes('/foo/bar');
+        is_deeply( \@list, [1], "$base: true in list context" );
+    }
+
+    my @list = path('/foo')->subsumes('/bar');
+    is_deeply( \@list, [], "false in list context is an empty list" );
+
+    my $scalar = path('/foo')->subsumes('/bar');
+    is( $scalar, '', "false in scalar context is a defined, empty string" );
+};
 
 done_testing;
 # COPYRIGHT
