@@ -29,6 +29,8 @@ for my $m (qw/slurp_raw slurp_utf8 spew_raw spew_utf8/) {
         like( $err, qr/Invalid option\(s\) for $m: $opt/, "$m rejects $opt" );
     }
 }
+
+# these edit methods also don't take options, but do require a callback
 for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
     for my $opt (qw/chomp binmode/) {
         $err = exception {
