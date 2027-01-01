@@ -2791,6 +2791,14 @@ permission, no lock will be used.
 
 Symlinks on Windows are unreliable before Perl 5.38 due to bugs in Perl itself.
 
+=head2 Filename encoding
+
+Path::Tiny does not encode or decode paths.  As with Perl's built-in file
+functions, paths should be byte strings, and paths read from the filesystem
+(e.g. by C<children>) are byte strings.  Character strings might appear to work,
+but non-ASCII ones won't reliably compare equal to the same path as bytes.  See
+L<perlunicode/When Unicode Does Not Happen>.
+
 =head2 utf8 vs UTF-8
 
 All the C<*_utf8> methods by default use C<:encoding(UTF-8)> -- either as
