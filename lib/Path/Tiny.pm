@@ -637,7 +637,8 @@ sub append_utf8 {
     $args = _get_args( $args, qw/binmode truncate/ );
     if ( defined($HAS_UU) ? $HAS_UU : ( $HAS_UU = _check_UU() ) ) {
         $args->{binmode} = ":unix";
-        append( $self, $args, map { Unicode::UTF8::encode_utf8($_) } @data );
+        append( $self, $args,
+            map { Unicode::UTF8::encode_utf8($_) } map { ref eq 'ARRAY' ? @$_ : $_ } @data );
     }
     elsif ( defined($HAS_PU) ? $HAS_PU : ( $HAS_PU = _check_PU() ) ) {
         $args->{binmode} = ":unix:utf8_strict";

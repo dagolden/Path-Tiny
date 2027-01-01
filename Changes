@@ -40,6 +40,10 @@ Revision history for Path-Tiny
       Previously, the options hash reference was written to the file as text,
       like `HASH(0x...)`.
 
+    - `append_utf8` now writes the contents of an array reference when
+      Unicode::UTF8 is installed.  Previously, it wrote the reference itself as
+      text, like `ARRAY(0x...)`.
+
     - `mkpath` threw with an incorrect method name (`mkdir`). Fixed.
 
     - `size_human` now supports sizes of a petabyte or more.  Previously, it
