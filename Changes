@@ -66,6 +66,11 @@ Revision history for Path-Tiny
       time.  Previously, arguments like "ref1.txt" were converted to a number,
       which set the wrong mode or time. (#332)
 
+    - `copy` and `move` now return the destination object itself if it is a
+      temporary file or directory and the final location.  Previously, in code
+      like `$file->copy( Path::Tiny->tempfile )`, the new file was deleted
+      right away. (#282, with thanks to Diab Jerius)
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in

@@ -154,5 +154,51 @@ subtest "is_temporary" => sub {
     ok( !$path->is_temporary, "regular path is not temporary" );
 };
 
+# See https://github.com/dagolden/Path-Tiny/issues/282
+for my $method (qw/copy move/) {
+    subtest "$method to an unsaved tempfile" => sub {
+        my $dir    = Path::Tiny->tempdir;
+        my $source = $dir->child("source.txt");
+        $source->spew("Hello World\n");
+
+        my $result = $source->$method( Path::Tiny->tempfile );
+        ok( $result->is_temporary, "result is temporary" );
+        ok( $result->exists,       "tempfile still exists" )
+          and is( $result->slurp, "Hello World\n", "tempfile has the content" );
+
+        my $string = "$result";
+        undef $result;
+        ok( !-e $string, "tempfile destroyed with the result" );
+    };
+
+    subtest "$method a file into a tempdir" => sub {
+        my $dir    = Path::Tiny->tempdir;
+        my $source = $dir->child("source.txt");
+        $source->spew("Hello World\n");
+
+        my $tempdir = Path::Tiny->tempdir;
+        my $result  = $source->$method($tempdir);
+        is( $result, "$tempdir/source.txt", "result is the file in the tempdir" );
+        ok( !$result->is_temporary, "result is not temporary" );
+    };
+}
+
+subtest "move a directory to an unsaved tempdir" => sub {
+    plan skip_all => "Can't rename onto an existing directory on Windows"
+      if $^O eq 'MSWin32';
+
+    my $dir    = Path::Tiny->tempdir;
+    my $source = $dir->child("source");
+    $source->child("file.txt")->touchpath;
+
+    my $result = $source->move( Path::Tiny->tempdir );
+    ok( $result->is_temporary,               "result is temporary" );
+    ok( $result->child("file.txt")->exists, "tempdir still exists" );
+
+    my $string = "$result";
+    undef $result;
+    ok( !-e $string, "tempdir destroyed with the result" );
+};
+
 done_testing;
 # COPYRIGHT

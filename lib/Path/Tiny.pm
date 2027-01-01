@@ -508,6 +508,13 @@ sub _resolve_symlinks {
     return $new;
 }
 
+# Like _path, but also reuses a temp object, so that a caller who keeps only the
+# returned path keeps the temp file or directory alive.
+sub _dest_path {
+    my ($dest) = @_;
+    return ref($dest) eq __PACKAGE__ ? $dest : _path($dest);
+}
+
 sub _replacement_path {
     my ($self) = @_;
 
@@ -857,6 +864,15 @@ Copies the current path to the given destination using L<File::Copy>'s
 C<copy> function. Upon success, returns the C<Path::Tiny> object for the
 newly copied file.
 
+If the destination is a C<Path::Tiny> object for a file, that same object is
+returned. This makes it safe to copy to a new temporary file:
+
+    my $temp_copy = path("/tmp/foo.txt")->copy( Path::Tiny->tempfile );
+
+This doesn't work with C<tempdir>, because the returned object is for the file
+inside the directory. Store the C<tempdir> object first, or it will be cleaned
+up right away.
+
 Current API available since 0.070.
 
 =cut
@@ -868,7 +884,7 @@ sub copy {
     File::Copy::copy( $self->[PATH], $dest )
       or Carp::croak("copy failed for $self to $dest: $!");
 
-    return -d $dest ? _path( $dest, $self->basename ) : _path($dest);
+    return -d $dest ? _path( $dest, $self->basename ) : _dest_path($dest);
 }
 
 =method digest
@@ -1623,6 +1639,17 @@ to exactly the given destination. Unlike the Unix C<mv> command, it is never
 moved into an existing directory.  An exception is thrown if it can't be
 renamed, such as when the destination is on a different filesystem.
 
+If the destination is a C<Path::Tiny> object for the final location, that same
+object is returned, so a temporary file or directory lasts as long as the
+returned object.  When moving a file into a C<tempdir>, store the C<tempdir>
+object first, or it will be cleaned up right away.
+
+Moving a directory to an empty C<tempdir> replaces the temporary directory
+instead of moving into it.  The moved directory is then temporary itself, and
+will be deleted with all its contents when the returned object is destroyed:
+
+    my $temp = path("foo")->move( Path::Tiny->tempdir ); # "foo" is now $temp
+
 Current API available since 0.124. Prior versions used Perl's
 -built-in (and less robust) L<rename|perlfunc/rename> function
 and did not return an object. As of 0.153, directory moves are limited to
@@ -1638,11 +1665,11 @@ sub move {
     # File::Copy would fail, but clobber a dir -> existing file attempt.
     if ( -d $source ) {
         rename( $source, $dest ) or $self->_throw( 'move', "$source' -> '$dest" );
-        return _path($dest);
+        return _dest_path($dest);
     }
 
     # Same rule as File::Copy, which doesn't report where the file went
-    my $target = -d $dest ? _path( $dest, $self->basename ) : _path($dest);
+    my $target = -d $dest ? _path( $dest, $self->basename ) : _dest_path($dest);
 
     # Throw when source is a file and the target inside the destination is a
     # directory. A file is allowed to clobber a target when it's a file, but
