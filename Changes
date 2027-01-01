@@ -62,6 +62,10 @@ Revision history for Path-Tiny
     - `size_human` now supports sizes of a petabyte or more.  Previously, it
       warned and left off the unit. (#331, with thanks to xzsxhcs)
 
+    - `chmod` and `touch` now throw an exception if given an invalid mode or
+      time.  Previously, arguments like "ref1.txt" were converted to a number,
+      which set the wrong mode or time. (#332)
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in

@@ -821,6 +821,8 @@ match C<< qr/\A([augo]+)([=+-])([rwx]+)\z/ >>, which defines "who", "op" and
 are required for each clause, multiple ops are not allowed and permissions
 C<stugoX> are not supported.  (See L<File::chmod> for more complex needs.)
 
+An exception will be thrown if the argument is not a valid mode.
+
 Current API available since 0.053.
 
 =cut
@@ -829,8 +831,11 @@ sub chmod {
     my ( $self, $new_mode ) = @_;
 
     my $mode;
-    if ( $new_mode =~ /\d/ ) {
-        $mode = ( $new_mode =~ /^0/ ? oct($new_mode) : $new_mode );
+    if ( $new_mode =~ /\A0[0-7]*\s*\z/ ) {
+        $mode = oct($new_mode);
+    }
+    elsif ( $new_mode =~ /\A[1-9][0-9]*\s*\z/ ) {
+        $mode = $new_mode;
     }
     elsif ( $new_mode =~ /[=+-]/ ) {
         $mode = _symbolic_chmod( $self->stat->mode & 07777, $new_mode ); ## no critic
@@ -2434,7 +2439,8 @@ sub subsumes {
 
 Like the Unix C<touch> utility.  Creates the file if it doesn't exist, or else
 changes the modification and access times to the current time.  If the first
-argument is the epoch seconds then it will be used.
+argument is the epoch seconds then it will be used.  It may be fractional or
+negative, but an exception will be thrown if it is not a number.
 
 Returns the path object so it can be easily chained with other methods:
 
@@ -2447,6 +2453,12 @@ Current API available since 0.015.
 
 sub touch {
     my ( $self, $epoch ) = @_;
+    if ( defined $epoch ) {
+        require Scalar::Util;
+        # looks_like_number allows "inf" and "nan", so require a digit, too
+        Carp::croak("Invalid time argument '$epoch' for touch()")
+          unless Scalar::Util::looks_like_number($epoch) && $epoch =~ /\d/;
+    }
     if ( !-e $self->[PATH] ) {
         my $fh = $self->openw;
         close $fh or $self->_throw('close');

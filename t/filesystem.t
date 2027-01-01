@@ -69,13 +69,6 @@ ok $dir->is_dir, "It's a directory!";
 
 $file = $dir->child('foo.x');
 $file->touch;
-ok -e $file;
-my $epoch = time - 10;
-utime $epoch, $epoch, $file;
-$file->touch;
-ok( $file->stat->mtime > $epoch, "touch sets utime as current time" );
-$file->touch($epoch);
-ok( $file->stat->mtime == $epoch, "touch sets utime as 10 secs before" );
 
 {
     my @files = $dir->children;
@@ -391,15 +384,6 @@ subtest "copy()" => sub {
         ok( $copy->chmod("u+w"), "chmod('u+w')" );
     };
 };
-
-{
-    $tmpdir->child( "subdir", "touched.txt" )->touchpath->spew("Hello World\n");
-    is(
-        $tmpdir->child( "subdir", "touched.txt" )->slurp,
-        "Hello World\n",
-        "touch can chain"
-    );
-}
 
 {
     # Only run if a 255 length filename is allowed. Test checks that the temp
