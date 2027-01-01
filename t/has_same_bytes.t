@@ -50,12 +50,9 @@ subtest "exception" => sub {
         "file->has_same_bytes(doesnt_exist)" );
     ok( exception { $doesnt_exist->has_same_bytes($file1a) },
         "doesnt_exist->has_same_bytes(file)" );
-    ok( exception { $file1a->has_same_bytes($subdir) },
-        "file->has_same_bytes(dir)" );
-    ok( exception { $subdir->has_same_bytes($file1a) },
-        "dir->has_same_bytes(file)" );
-    ok( exception { $subdir->has_same_bytes($subdir) },
-        "dir->has_same_bytes(dir)" );
+    ok( exception { $file1a->has_same_bytes($subdir) }, "file->has_same_bytes(dir)" );
+    ok( exception { $subdir->has_same_bytes($file1a) }, "dir->has_same_bytes(file)" );
+    ok( exception { $subdir->has_same_bytes($subdir) }, "dir->has_same_bytes(dir)" );
     ok( exception { $subdir->has_same_bytes($dir) },
         "dir->has_same_bytes(different_dir)" );
 };

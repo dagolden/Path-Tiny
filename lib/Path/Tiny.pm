@@ -9,8 +9,8 @@ our $VERSION = '0.153';
 
 # Dependencies
 use Config;
-use Exporter 5.57   (qw/import/);
-use File::Spec 0.86 ();          # shipped with 5.8.1
+use Exporter 5.57 (qw/import/);
+use File::Spec 0.86 (); # shipped with 5.8.1
 use Carp ();
 
 our @EXPORT    = qw/path/;
@@ -33,7 +33,7 @@ use overload (
 );
 
 # FREEZE/THAW per Sereal/CBOR/Types::Serialiser protocol
-sub THAW   { return path( $_[2] ) }
+sub THAW { return path( $_[2] ) }
 { no warnings 'once'; *TO_JSON = *FREEZE = \&stringify };
 
 my $HAS_UU; # has Unicode::UTF8; lazily populated
@@ -47,7 +47,7 @@ sub _check_UU {
     };
 }
 
-my $HAS_PU;              # has PerlIO::utf8_strict; lazily populated
+my $HAS_PU; # has PerlIO::utf8_strict; lazily populated
 
 sub _check_PU {
     local $SIG{__DIE__}; # prevent outer handler from being called
@@ -236,12 +236,12 @@ sub path {
     my ($tilde) = $path =~ m{^(~[^/]*)};
     if ( defined $tilde ) {
         # Escape File::Glob metacharacters
-        (my $escaped = $tilde) =~ s/([\[\{\*\?\\])/\\$1/g;
+        ( my $escaped = $tilde ) =~ s/([\[\{\*\?\\])/\\$1/g;
         require File::Glob;
         my ($homedir) = File::Glob::bsd_glob($escaped);
-        if (defined $homedir && ! $File::Glob::ERROR) {
+        if ( defined $homedir && !$File::Glob::ERROR ) {
             $homedir =~ tr[\\][/] if IS_WIN32();
-            $path =~ s{^\Q$tilde\E}{$homedir};
+            $path    =~ s{^\Q$tilde\E}{$homedir};
         }
     }
 
@@ -275,7 +275,7 @@ sub _pathify {
     # expand relative volume paths on windows; put trailing slash on UNC root
     if ( IS_WIN32() ) {
         $path = _win32_vol( $path, $1 ) if $path =~ m{^($DRV_VOL)(?:$NOTSLASH|\z)};
-        $path .= "/" if $path =~ m{^$UNC_VOL\z};
+        $path .= "/"                    if $path =~ m{^$UNC_VOL\z};
     }
 
     # concatenations stringifies objects, too
@@ -283,12 +283,11 @@ sub _pathify {
         $path .= ( _is_root($path) ? "" : "/" ) . join( "/", @_ );
     }
 
-
     # canonicalize, but with unix slashes and put back trailing volume slash
     my $cpath = $path = File::Spec->canonpath($path);
     $path =~ tr[\\][/] if IS_WIN32();
-    $path = "/" if $path eq '/..'; # for old File::Spec
-    $path .= "/" if IS_WIN32() && $path =~ m{^$UNC_VOL\z};
+    $path = "/"        if $path eq '/..';                       # for old File::Spec
+    $path .= "/"       if IS_WIN32() && $path =~ m{^$UNC_VOL\z};
 
     # root paths must always have a trailing slash, but other paths must not
     if ( _is_root($path) ) {
@@ -425,8 +424,7 @@ Current API available since 0.119.
 =cut
 
 sub tempfile {
-    my ( $opts, $maybe_template, $args )
-        = _parse_file_temp_args(tempfile => @_);
+    my ( $opts, $maybe_template, $args ) = _parse_file_temp_args( tempfile => @_ );
 
     # File::Temp->new demands TEMPLATE
     $args->{TEMPLATE} = $maybe_template->[0] if @$maybe_template;
@@ -435,18 +433,17 @@ sub tempfile {
     my $temp = File::Temp->new( TMPDIR => 1, %$args );
     close $temp;
     my $self = $opts->{realpath} ? _path($temp)->realpath : _path($temp)->absolute;
-    $self->[TEMP] = $temp;                # keep object alive while we are
+    $self->[TEMP] = $temp; # keep object alive while we are
     return $self;
 }
 
 sub tempdir {
-    my ( $opts, $maybe_template, $args )
-        = _parse_file_temp_args(tempdir => @_);
+    my ( $opts, $maybe_template, $args ) = _parse_file_temp_args( tempdir => @_ );
 
     require File::Temp;
     my $temp = File::Temp->newdir( @$maybe_template, TMPDIR => 1, %$args );
     my $self = $opts->{realpath} ? _path($temp)->realpath : _path($temp)->absolute;
-    $self->[TEMP] = $temp;                # keep object alive while we are
+    $self->[TEMP] = $temp; # keep object alive while we are
     # Some ActiveState Perls for Windows break Cwd in ways that lead
     # File::Temp to get confused about what path to remove; this
     # monkey-patches the object with our own view of the absolute path
@@ -457,19 +454,19 @@ sub tempdir {
 # normalize the various ways File::Temp does templates
 sub _parse_file_temp_args {
     my $called_as = shift;
-    if ( @_ && $_[0] eq 'Path::Tiny' ) { shift } # class method
-    elsif ( @_ && eval{$_[0]->isa('Path::Tiny')} ) {
+    if    ( @_ && $_[0] eq 'Path::Tiny' ) { shift }    # class method
+    elsif ( @_ && eval { $_[0]->isa('Path::Tiny') } ) {
         my $dir = shift;
-        if (! $dir->is_dir) {
+        if ( !$dir->is_dir ) {
             $dir->_throw( $called_as, $dir, "is not a directory object" );
         }
-        push @_, DIR => $dir->stringify; # no overriding
+        push @_, DIR => $dir->stringify;               # no overriding
     }
     my $opts = ( @_ && ref $_[0] eq 'HASH' ) ? shift @_ : {};
     $opts = _get_args( $opts, qw/realpath/ );
 
     my $leading_template = ( scalar(@_) % 2 == 1 ? shift(@_) : '' );
-    my %args = @_;
+    my %args             = @_;
     %args = map { uc($_), $args{$_} } keys %args;
     my @template = (
           exists $args{TEMPLATE} ? delete $args{TEMPLATE}
@@ -503,7 +500,7 @@ sub _resolve_symlinks {
         my $resolved = readlink $new->[PATH];
         $new->_throw( 'readlink', $new->[PATH] ) unless defined $resolved;
         $resolved = _path($resolved);
-        $new = $resolved->is_absolute ? $resolved : $new->sibling($resolved);
+        $new      = $resolved->is_absolute ? $resolved : $new->sibling($resolved);
     }
     return $new;
 }
@@ -625,9 +622,9 @@ sub append {
     my $binmode = $args->{binmode};
     $binmode = ( ( caller(0) )[10] || {} )->{'open>'} unless defined $binmode;
     my $mode = $args->{truncate} ? ">" : ">>";
-    my $fh = $self->filehandle( { locked => 1 }, $mode, $binmode );
+    my $fh   = $self->filehandle( { locked => 1 }, $mode, $binmode );
     print( {$fh} map { ref eq 'ARRAY' ? @$_ : $_ } @data ) or $self->_throw('print');
-    close $fh or $self->_throw('close');
+    close $fh                                              or $self->_throw('close');
 }
 
 sub append_raw {
@@ -915,7 +912,7 @@ sub digest {
     if ( $args->{chunk_size} ) {
         my $fh = $self->filehandle( { locked => 1 }, "<", ":unix" );
         my $buf;
-        while (!eof($fh)) {
+        while ( !eof($fh) ) {
             my $rc = read $fh, $buf, $args->{chunk_size};
             $self->_throw('read') unless defined $rc;
             $digest->add($buf);
@@ -1056,19 +1053,19 @@ sub edit_lines {
     my $temp          = $resolved_path->_replacement_path;
 
     my $temp_fh = $temp->filehandle( { exclusive => 1, locked => 1 }, ">", $binmode );
-    my $in_fh = $self->filehandle( { locked => 1 }, '<', $binmode );
+    my $in_fh   = $self->filehandle( { locked    => 1 },              '<', $binmode );
 
     local $_;
-    while (! eof($in_fh) ) {
+    while ( !eof($in_fh) ) {
         # limited to the read so the callback sees the caller's $/
         $_ = do { local $/ = "\n"; readline($in_fh) };
         defined($_) or $self->_throw('readline');
         $cb->();
-        $temp_fh->print($_) or $self->_throw('print', $temp);
+        $temp_fh->print($_) or $self->_throw( 'print', $temp );
     }
 
     close $temp_fh or $self->_throw( 'close', $temp );
-    close $in_fh or $self->_throw('close');
+    close $in_fh   or $self->_throw('close');
 
     return $temp->move($resolved_path);
 }
@@ -1214,7 +1211,7 @@ sub filehandle {
     }
 
     do { flock( $fh, $lock ) or $self->_throw("flock ($lock)") } if $lock;
-    do { truncate( $fh, 0 ) or $self->_throw("truncate") } if $trunc;
+    do { truncate( $fh, 0 )  or $self->_throw("truncate") }      if $trunc;
 
     return $fh;
 }
@@ -1237,31 +1234,31 @@ Current API available since 0.125.
 =cut
 
 sub has_same_bytes {
-    my ($self, $other_path) = @_;
+    my ( $self, $other_path ) = @_;
     my $other = _path($other_path);
 
-    my $fh1 = $self->openr_raw({ locked => 1 });
-    my $fh2 = $other->openr_raw({ locked => 1 });
+    my $fh1 = $self->openr_raw( { locked => 1 } );
+    my $fh2 = $other->openr_raw( { locked => 1 } );
 
     # check for directories
-    if (-d $fh1) {
-        $self->_throw('has_same_bytes', $self->[PATH], "directory not allowed");
+    if ( -d $fh1 ) {
+        $self->_throw( 'has_same_bytes', $self->[PATH], "directory not allowed" );
     }
-    if (-d $fh2) {
-        $self->_throw('has_same_bytes', $other->[PATH], "directory not allowed");
+    if ( -d $fh2 ) {
+        $self->_throw( 'has_same_bytes', $other->[PATH], "directory not allowed" );
     }
 
     # Now that handles are open, we know the inputs are readable files that
     # exist, so it's safe to compare via realpath
-    if ($self->realpath eq $other->realpath) {
-        return 1
+    if ( $self->realpath eq $other->realpath ) {
+        return 1;
     }
 
     # result is 0 for equal, 1 for unequal, -1 for error
     require File::Compare;
-    my $res = File::Compare::compare($fh1, $fh2, 65536);
-    if ($res < 0) {
-        $self->_throw('has_same_bytes')
+    my $res = File::Compare::compare( $fh1, $fh2, 65536 );
+    if ( $res < 0 ) {
+        $self->_throw('has_same_bytes');
     }
 
     return $res == 0;
@@ -1459,7 +1456,7 @@ sub lines {
     my $args    = _get_args( shift, qw/binmode chomp count/ );
     my $binmode = $args->{binmode};
     $binmode = ( ( caller(0) )[10] || {} )->{'open<'} unless defined $binmode;
-    my $fh = $self->filehandle( { locked => 1 }, "<", $binmode );
+    my $fh    = $self->filehandle( { locked => 1 }, "<", $binmode );
     my $chomp = $args->{chomp};
     local $/ = "\n";
     # XXX more efficient to read @lines then chomp(@lines) vs map?
@@ -1488,12 +1485,13 @@ sub lines {
         return @lines;
     }
     else {
-        if ( wantarray ) {
+        if (wantarray) {
             local $!;
             my @lines = <$fh>;
             $self->_throw('readline') if $!;
             return @lines;
-        } else {
+        }
+        else {
             local $!;
             my $count =()= <$fh>;
             $self->_throw('readline') if $!;
@@ -1506,7 +1504,7 @@ sub lines_raw {
     my $self = shift;
     my $args = _get_args( shift, qw/binmode chomp count/ );
     if ( $args->{chomp} && !$args->{count} ) {
-        return split /\n/, slurp_raw($self);                    ## no critic
+        return split /\n/, slurp_raw($self); ## no critic
     }
     else {
         $args->{binmode} = ":raw";
@@ -1524,7 +1522,7 @@ sub lines_utf8 {
         && !$args->{count} )
     {
         my $slurp = slurp_utf8($self);
-        $slurp =~ s/$CRLF\z//; # like chomp, but full CR?LF|CR
+        $slurp =~ s/$CRLF\z//;          # like chomp, but full CR?LF|CR
         return split $CRLF, $slurp, -1; ## no critic
     }
     elsif ( defined($HAS_PU) ? $HAS_PU : ( $HAS_PU = _check_PU() ) ) {
@@ -1561,8 +1559,9 @@ sub mkdir {
     my ( $self, $args, @rest ) = @_;
 
     $args = {} unless defined $args;
-    if (@rest || (defined $args && ref $args ne 'HASH')) {
-        $self->_throw('mkdir', undef, "method argument was given, but was not a hash reference");
+    if ( @rest || ( defined $args && ref $args ne 'HASH' ) ) {
+        $self->_throw( 'mkdir', undef,
+            "method argument was given, but was not a hash reference" );
     }
 
     my $err;
@@ -1574,12 +1573,12 @@ sub mkdir {
         File::Path::make_path( $self->[PATH], $args );
         1;
     };
-    if (!$ok) {
-        $self->_throw('mkdir', $self->[PATH], "error creating path: $@");
+    if ( !$ok ) {
+        $self->_throw( 'mkdir', $self->[PATH], "error creating path: $@" );
     }
     if ( $err && @$err ) {
         my ( $file, $message ) = %{ $err->[0] };
-        $self->_throw('mkdir', $file, $message);
+        $self->_throw( 'mkdir', $file, $message );
     }
     return $self;
 }
@@ -1600,8 +1599,9 @@ sub mkpath {
     my ( $self, $args, @rest ) = @_;
 
     $args = {} unless defined $args;
-    if (@rest || (defined $args && ref $args ne 'HASH')) {
-        $self->_throw('mkpath', undef, "method argument was given, but was not a hash reference");
+    if ( @rest || ( defined $args && ref $args ne 'HASH' ) ) {
+        $self->_throw( 'mkpath', undef,
+            "method argument was given, but was not a hash reference" );
     }
 
     my $err;
@@ -1984,7 +1984,7 @@ sub _just_filepath {
 
 sub _resolve_between {
     my ( $self, $common, $base ) = @_;
-    my $path = $self->volume . join( "/", @$common );
+    my $path    = $self->volume . join( "/", @$common );
     my $changed = 0;
     for my $p (@$base) {
         $path .= "/$p";
@@ -2053,8 +2053,9 @@ sub remove_tree {
     my ( $self, $args, @rest ) = @_;
 
     $args = {} unless defined $args;
-    if (@rest || (defined $args && ref $args ne 'HASH')) {
-        $self->_throw('mkdir', undef, "method argument was given, but was not a hash reference");
+    if ( @rest || ( defined $args && ref $args ne 'HASH' ) ) {
+        $self->_throw( 'mkdir', undef,
+            "method argument was given, but was not a hash reference" );
     }
 
     return 0 if !-e $self->[PATH] && !-l $self->[PATH];
@@ -2124,7 +2125,7 @@ my %formats = (
     'si'  => [ 1000, log(1000), [ "", map { " $_" } qw/kB MB GB TB PB EB/ ] ],
 );
 
-sub _formats { return $formats{$_[0]} }
+sub _formats { return $formats{ $_[0] } }
 
 sub size_human {
     my $self     = shift;
@@ -2137,7 +2138,7 @@ sub size_human {
 }
 
 sub _ceil {
-    return $_[0] == int($_[0]) ? $_[0] : int($_[0]+1);
+    return $_[0] == int( $_[0] ) ? $_[0] : int( $_[0] + 1 );
 }
 
 sub _human_size {
@@ -2147,7 +2148,7 @@ sub _human_size {
     my $mag = int( log($size) / $log_base );
     $size /= $base**$mag;
     $size =
-        $mag == 0               ? $size
+        $mag == 0                 ? $size
       : length( int($size) ) == 1 ? _ceil( $size * 10 ) / 10
       :                             _ceil($size);
     if ( $size >= $base ) {
@@ -2205,12 +2206,12 @@ sub slurp {
     if ( defined($binmode) && $binmode eq ":unix"
         and my $size = -s $fh )
     {
-        my $buf = "";
+        my $buf    = "";
         my $offset = 0;
         while ( $offset < $size ) {
             my $rc = read $fh, $buf, $size - $offset, $offset;
             $self->_throw('read') unless defined $rc;
-            last unless $rc;
+            last                  unless $rc;
             $offset += $rc;
         }
         return $buf;
@@ -2295,16 +2296,20 @@ sub spew {
     my $temp          = $resolved_path->_replacement_path;
 
     my $fh;
-    my $ok = eval { $fh = $temp->filehandle( { exclusive => 1, locked => 1 }, ">", $binmode ); 1 };
-    if (!$ok) {
-        my $msg = ref($@) eq 'Path::Tiny::Error'
-            ? "error opening temp file '$@->{file}' for atomic write: $@->{err}"
-            : "error opening temp file for atomic write: $@";
-        $self->_throw('spew', $self->[PATH], $msg);
+    my $ok = eval {
+        $fh = $temp->filehandle( { exclusive => 1, locked => 1 }, ">", $binmode );
+        1;
+    };
+    if ( !$ok ) {
+        my $msg =
+          ref($@) eq 'Path::Tiny::Error'
+          ? "error opening temp file '$@->{file}' for atomic write: $@->{err}"
+          : "error opening temp file for atomic write: $@";
+        $self->_throw( 'spew', $self->[PATH], $msg );
     }
     if ( defined($binmode) && $binmode eq ":unix" ) {
         for my $data ( map { ref eq 'ARRAY' ? @$_ : $_ } @data ) {
-            my $size = length $data;
+            my $size   = length $data;
             my $offset = 0;
             while ( $offset < $size ) {
                 my $rc = syswrite $fh, $data, $size - $offset, $offset;
@@ -2315,7 +2320,8 @@ sub spew {
         }
     }
     else {
-        print( {$fh} map { ref eq 'ARRAY' ? @$_ : $_ } @data) or $self->_throw('print', $temp->[PATH]);
+        print( {$fh} map { ref eq 'ARRAY' ? @$_ : $_ } @data )
+          or $self->_throw( 'print', $temp->[PATH] );
     }
     close $fh or $self->_throw( 'close', $temp->[PATH] );
 

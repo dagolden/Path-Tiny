@@ -39,7 +39,7 @@ eval { path($tempdir)->children($arrayref) };
 like $@, qr/Invalid argument '\Q$arrayref\E' for children()/,
   'children with invalid argument';
 
-my $raw_tilde = path(".", "~");
+my $raw_tilde   = path( ".", "~" );
 my $tilde_child = $raw_tilde->child("rhubarb");
 is( $tilde_child, "./~/rhubarb", "child of literal tilde" );
 

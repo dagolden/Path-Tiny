@@ -123,7 +123,7 @@ subtest 'with symlinks' => sub {
     path($_)->touchpath for @tree;
 
     symlink path( 'cccc', 'eeee' ), path('pppp');
-    symlink path('aaaa.txt'), path('qqqq.txt');
+    symlink path('aaaa.txt'),       path('qqqq.txt');
 
     subtest 'no follow' => sub {
         # no-follow
@@ -153,14 +153,14 @@ subtest 'with symlinks' => sub {
             }
             is_deeply( [ sort @files ], [ sort @follow ], "Follow symlinks" )
               or diag explain \@files;
-          };
-          subtest 'visit' => sub {
+        };
+        subtest 'visit' => sub {
             my @files;
             path(".")
               ->visit( sub { push @files, "$_[0]" }, { recurse => 1, follow_symlinks => 1 }, );
             is_deeply( [ sort @files ], [ sort @follow ], "Follow symlinks" )
               or diag explain \@files;
-          };
+        };
     };
 };
 

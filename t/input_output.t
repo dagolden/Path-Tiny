@@ -87,8 +87,8 @@ subtest "spew -> slurp (raw)" => sub {
 subtest "spew -> lines" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_lines), "spew" );
-    is( join( '', $file->lines ), join( '', _lines ), "lines" );
-    is( scalar $file->lines, my $cnt =()= _lines, "lines (scalar)" );
+    is( join( '', $file->lines ), join( '', _lines ),  "lines" );
+    is( scalar $file->lines,      my $cnt =()= _lines, "lines (scalar)" );
 };
 
 subtest 'lines ignores the input record separator' => sub {
@@ -146,7 +146,7 @@ subtest "spew -> lines (count, less than)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_lines), "spew" );
     my @exp = _lines;
-    is( join( '', $file->lines( { count => 1 } ) ),  $exp[0], "lines" );
+    is( join( '', $file->lines( { count =>  1 } ) ), $exp[0], "lines" );
     is( join( '', $file->lines( { count => -1 } ) ), $exp[1], "lines" );
 };
 
@@ -154,7 +154,7 @@ subtest "spew -> lines (count, more than)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_lines), "spew" );
     my @exp = _lines;
-    is( join( '|', $file->lines( { count => 3 } ) ),  join( "|", @exp ), "lines" );
+    is( join( '|', $file->lines( { count =>  3 } ) ), join( "|", @exp ), "lines" );
     is( join( '|', $file->lines( { count => -3 } ) ), join( "|", @exp ), "lines" );
 };
 
@@ -182,7 +182,7 @@ subtest "spew -> lines (count, less than, no end of newline)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_no_end_of_newline_lines), "spew" );
     my @exp = _no_end_of_newline_lines;
-    is( join( '', $file->lines( { count => 1 } ) ),  $exp[0], "lines" );
+    is( join( '', $file->lines( { count =>  1 } ) ), $exp[0], "lines" );
     is( join( '', $file->lines( { count => -1 } ) ), $exp[2], "lines" );
 };
 
@@ -190,7 +190,7 @@ subtest "spew -> lines (count, more than, no end of newline)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_no_end_of_newline_lines), "spew" );
     my @exp = _no_end_of_newline_lines;
-    is( join( '|', $file->lines( { count => 4 } ) ),  join( "|", @exp ), "lines" );
+    is( join( '|', $file->lines( { count =>  4 } ) ), join( "|", @exp ), "lines" );
     is( join( '|', $file->lines( { count => -4 } ) ), join( "|", @exp ), "lines" );
 };
 
@@ -208,7 +208,7 @@ subtest "spew -> lines (count, UTF-8)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew_utf8(_utf8_lines), "spew" );
     my @exp = _utf8_lines;
-    is( join( '', $file->lines_utf8( { count => 3 } ) ),  join( '', @exp ), "lines" );
+    is( join( '', $file->lines_utf8( { count =>  3 } ) ), join( '', @exp ), "lines" );
     is( join( '', $file->lines_utf8( { count => -3 } ) ), join( '', @exp ), "lines" );
 };
 
@@ -240,7 +240,7 @@ subtest "spew -> lines (count, UTF-8, no end of newline)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew_utf8(_utf8_no_end_of_newline_lines), "spew" );
     my @exp = _utf8_no_end_of_newline_lines;
-    is( join( '', $file->lines_utf8( { count => 4 } ) ),  join( '', @exp ), "lines" );
+    is( join( '', $file->lines_utf8( { count =>  4 } ) ), join( '', @exp ), "lines" );
     is( join( '', $file->lines_utf8( { count => -4 } ) ), join( '', @exp ), "lines" );
 };
 
@@ -258,7 +258,7 @@ subtest "spew -> lines (count, raw)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew_raw(_lines), "spew" );
     my @exp = _lines;
-    is( join( '', $file->lines_raw( { count => 2 } ) ),  join( '', @exp ), "lines" );
+    is( join( '', $file->lines_raw( { count =>  2 } ) ), join( '', @exp ), "lines" );
     is( join( '', $file->lines_raw( { count => -2 } ) ), join( '', @exp ), "lines" );
 };
 
@@ -266,7 +266,7 @@ subtest "spew -> lines (count, raw, no end of newline)" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew_raw(_no_end_of_newline_lines), "spew" );
     my @exp = _no_end_of_newline_lines;
-    is( join( '', $file->lines_raw( { count => 3 } ) ),  join( '', @exp ), "lines" );
+    is( join( '', $file->lines_raw( { count =>  3 } ) ), join( '', @exp ), "lines" );
     is( join( '', $file->lines_raw( { count => -3 } ) ), join( '', @exp ), "lines" );
 };
 
@@ -357,7 +357,7 @@ subtest "openw -> openr" => sub {
         ok( ( print {$fh} _lines ), "openw & print" );
     }
     {
-        my $fh = $file->openr;
+        my $fh  = $file->openr;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _lines ), "openr & read" );
     }
@@ -372,7 +372,7 @@ subtest "openw -> openr (open hint)" => sub {
         ok( ( print {$fh} _utf8_lines ), "openw & print" );
     }
     {
-        my $fh = $file->openr;
+        my $fh  = $file->openr;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _utf8_lines ), "openr & read" );
         ok( utf8::is_utf8($got), "is UTF8" );
@@ -386,7 +386,7 @@ subtest "openw -> openr (UTF-8)" => sub {
         ok( ( print {$fh} _utf8_lines ), "openw & print" );
     }
     {
-        my $fh = $file->openr_utf8;
+        my $fh  = $file->openr_utf8;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _utf8_lines ), "openr & read" );
         ok( utf8::is_utf8($got), "is UTF8" );
@@ -400,7 +400,7 @@ subtest "openw -> openr (raw)" => sub {
         ok( ( print {$fh} _lines ), "openw & print" );
     }
     {
-        my $fh = $file->openr_raw;
+        my $fh  = $file->openr_raw;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _lines ), "openr & read" );
     }
@@ -418,7 +418,7 @@ subtest "opena -> openr" => sub {
         ok( ( print {$fh} @lines ), "opena & print rest of lines" );
     }
     {
-        my $fh = $file->openr;
+        my $fh  = $file->openr;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _lines ), "openr & read" );
     }
@@ -438,7 +438,7 @@ subtest "opena -> openr (open hint)" => sub {
         ok( ( print {$fh} @lines ), "opena & print rest of lines" );
     }
     {
-        my $fh = $file->openr;
+        my $fh  = $file->openr;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _utf8_lines ), "openr & read" );
         ok( utf8::is_utf8($got), "is UTF8" );
@@ -457,7 +457,7 @@ subtest "opena -> openr (UTF-8)" => sub {
         ok( ( print {$fh} @lines ), "opena & print rest of lines" );
     }
     {
-        my $fh = $file->openr_utf8;
+        my $fh  = $file->openr_utf8;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _utf8_lines ), "openr & read" );
         ok( utf8::is_utf8($got), "is UTF8" );
@@ -476,7 +476,7 @@ subtest "opena -> openr (raw)" => sub {
         ok( ( print {$fh} @lines ), "opena & print rest of lines" );
     }
     {
-        my $fh = $file->openr_raw;
+        my $fh  = $file->openr_raw;
         my $got = do { local $/, <$fh> };
         is( $got, join( '', _lines ), "openr & read" );
     }
@@ -486,7 +486,7 @@ subtest "openrw" => sub {
     my $file = Path::Tiny->tempfile;
     my $fh   = $file->openrw;
     ok( ( print {$fh} _lines ), "openrw & print" );
-    ok( seek( $fh, 0, 0 ), "seek back to start" );
+    ok( seek( $fh, 0, 0 ),      "seek back to start" );
     my $got = do { local $/, <$fh> };
     is( $got, join( '', _lines ), "openr & read" );
 };
@@ -497,7 +497,7 @@ subtest "openrw (open hint)" => sub {
     my $file = Path::Tiny->tempfile;
     my $fh   = $file->openrw;
     ok( ( print {$fh} _utf8_lines ), "openrw & print" );
-    ok( seek( $fh, 0, 0 ), "seek back to start" );
+    ok( seek( $fh, 0, 0 ),           "seek back to start" );
     my $got = do { local $/, <$fh> };
     is( $got, join( '', _utf8_lines ), "openr & read" );
     ok( utf8::is_utf8($got), "is UTF8" );
@@ -507,7 +507,7 @@ subtest "openrw (UTF-8)" => sub {
     my $file = Path::Tiny->tempfile;
     my $fh   = $file->openrw_utf8;
     ok( ( print {$fh} _utf8_lines ), "openrw & print" );
-    ok( seek( $fh, 0, 0 ), "seek back to start" );
+    ok( seek( $fh, 0, 0 ),           "seek back to start" );
     my $got = do { local $/, <$fh> };
     is( $got, join( '', _utf8_lines ), "openr & read" );
     ok( utf8::is_utf8($got), "is UTF8" );
@@ -517,7 +517,7 @@ subtest "openrw (raw)" => sub {
     my $file = Path::Tiny->tempfile;
     my $fh   = $file->openrw_raw;
     ok( ( print {$fh} _lines ), "openrw & print" );
-    ok( seek( $fh, 0, 0 ), "seek back to start" );
+    ok( seek( $fh, 0, 0 ),      "seek back to start" );
     my $got = do { local $/, <$fh> };
     is( $got, join( '', _lines ), "openr & read" );
 };

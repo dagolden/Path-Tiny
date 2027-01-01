@@ -90,7 +90,7 @@ while (@cases) {
                 my $expect = $list->[ $n - 1 ];
                 my $got    = $path->parent($i);
                 my $s      = defined($i) ? $i : "undef";
-                is( $got, canonical($expect), "parent($s): $path -> $got" );
+                is( $got,                 canonical($expect), "parent($s): $path -> $got" );
                 is( dir("$path")->parent, canonical($expect), "Path::Class agrees" ) if $DEBUG;
             }
             $path = $path->parent;

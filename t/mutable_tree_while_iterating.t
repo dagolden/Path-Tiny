@@ -19,7 +19,7 @@ path($_)->touchpath for @tree;
 
 subtest 'iterator' => sub {
     my @files;
-    my $iter = path('base')->iterator( { recurse => 1 } );
+    my $iter      = path('base')->iterator( { recurse => 1 } );
     my $exception = exception {
         while ( my $path = $iter->() ) {
             $path->remove_tree if $path->child('.naughty')->is_file;

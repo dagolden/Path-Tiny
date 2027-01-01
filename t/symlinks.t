@@ -26,7 +26,7 @@ subtest "relative symlinks with updir" => sub {
 
     # path() because readlink returns backslashes on Windows
     is path( readlink $bar ), "../foo", "the link seems right";
-    is abs_path($bar), $foo, "abs_path gets's it right";
+    is abs_path($bar),        $foo,     "abs_path gets's it right";
 
     is $bar->realpath, $foo, "realpath get's it right";
 };

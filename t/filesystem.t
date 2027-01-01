@@ -23,7 +23,7 @@ ok $file, "Got a filename via tmpnam()";
     ok print( $fh "Foo\n" ), "Printed to $file";
 }
 
-ok -e $file, "$file should exist";
+ok -e $file,       "$file should exist";
 ok $file->is_file, "it's a file!";
 
 if ( -e "/dev/null" ) {
@@ -76,8 +76,8 @@ $file->touch;
     ok scalar grep { /foo\.x/ } @files;
 }
 
-ok $dir->remove_tree, "Removed $dir";
-ok !-e $dir, "$dir no longer exists";
+ok $dir->remove_tree,  "Removed $dir";
+ok !-e $dir,           "$dir no longer exists";
 ok !$dir->remove_tree, "Removing non-existent dir returns false";
 
 my $tmpdir = Path::Tiny->tempdir;
@@ -87,7 +87,7 @@ my $tmpdir = Path::Tiny->tempdir;
     $dir->parent->remove_tree if -e $dir->parent;
 
     ok $dir->mkdir, "Created $dir";
-    ok -d $dir, "$dir is a directory";
+    ok -d $dir,     "$dir is a directory";
 
     $dir = $dir->parent;
     ok $dir->remove_tree( { safe => 1 } ); # check that we pass through args
@@ -196,7 +196,7 @@ my $tmpdir = Path::Tiny->tempdir;
     is_deeply \@content, [ "Line1", "Line2" ];
 
     ok( $file->remove, "removing file" );
-    ok !-e $file, "file is gone";
+    ok !-e $file,      "file is gone";
     ok !$file->remove, "removing file again returns false";
 
     my $subdir = $tmpdir->child('subdir');
@@ -313,17 +313,17 @@ subtest "move()" => sub {
         $file->spew("Hello World\n");
 
         my $anothertmpdir = Path::Tiny->tempdir;
-        my $dest = $anothertmpdir->child( "move-it.there");
-        $dest->spew( "Original Content\n" );
+        my $dest          = $anothertmpdir->child("move-it.there");
+        $dest->spew("Original Content\n");
 
         ok -f $dest, "destination file exists";
 
         my $result;
         {
             local ( $!, $@ );
-            $result        = $file->move("$dest");
+            $result = $file->move("$dest");
             is $@, undef, q[$@ - no errors leaked on success];
-            is $!, "", q[$! - no errors leaked on success];
+            is $!, "",    q[$! - no errors leaked on success];
         }
 
         is "$result" => $dest, "returned the right file";
@@ -337,7 +337,7 @@ subtest "move()" => sub {
         $file->spew("Hello World\n");
 
         my $anothertmpdir = Path::Tiny->tempdir;
-        my $result = eval { $file->move("$anothertmpdir/rutroh/yo.txt") };
+        my $result        = eval { $file->move("$anothertmpdir/rutroh/yo.txt") };
 
         ok !$result, "does not return true";
         like "$@", qr/move/, "throws error";
@@ -388,8 +388,9 @@ subtest "copy()" => sub {
 {
     # Only run if a 255 length filename is allowed. Test checks that the temp
     # file created doesn't exceed 255 characters.
-    my $file = $tmpdir->child("A" x 255);
-    if ( eval { $file->touch; 1 } ) {;
+    my $file = $tmpdir->child( "A" x 255 );
+    if ( eval { $file->touch; 1 } ) {
+        ;
         ok( path($file)->spew("Hello"), "spew to long filename" );
     }
 }
@@ -454,14 +455,14 @@ SKIP: {
 }
 
 {
-    my $newtmp = Path::Tiny->tempdir;
+    my $newtmp    = Path::Tiny->tempdir;
     my $to_delete = $newtmp->child('to-delete')->mkdir;
 
     my $error = exception { $newtmp->remove_tree('to-delete'); };
     like(
-      $error,
-      qr/method argument was given, but was not a hash reference/,
-      "passing a weird argument to ->remove_tree throws",
+        $error,
+        qr/method argument was given, but was not a hash reference/,
+        "passing a weird argument to ->remove_tree throws",
     );
 
     ok -d $newtmp, "we did not remove path after bad call to remove_tree";

@@ -63,7 +63,11 @@ for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
     $file->spew_raw("foo\n");
     for my $m (qw/spew_raw spew_utf8/) {
         $err = exception { $file->$m( { binmode => ":raw" }, "bar\n" ) };
-        like( $err, qr/Invalid option\(s\) for $m: binmode/, "$m rejects options before data" );
+        like(
+            $err,
+            qr/Invalid option\(s\) for $m: binmode/,
+            "$m rejects options before data"
+        );
         is( $file->slurp_raw, "foo\n", "$m with options leaves file alone" );
         $file->$m( {}, "foo\n" );
         is( $file->slurp_raw, "foo\n", "$m with empty hashref writes only data" );
@@ -77,7 +81,13 @@ for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
         }
         for my $m (qw/edit_raw edit_utf8 edit_lines_raw edit_lines_utf8/) {
             for my $try ( 1, 2 ) {
-                is( exception { $file->$m( sub { 1 }, $opts ) }, '', "$m with $label, call $try" );
+                is(
+                    exception {
+                        $file->$m( sub { 1 }, $opts )
+                    },
+                    '',
+                    "$m with $label, call $try"
+                );
             }
         }
     }

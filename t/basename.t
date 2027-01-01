@@ -12,11 +12,11 @@ use Cwd;
 my $IS_WIN32 = $^O eq 'MSWin32';
 
 my @cases = (
-    [ 'foo.txt', [ '.txt',    '.png' ],    'foo' ],
-    [ 'foo.png', [ '.txt',    '.png' ],    'foo' ],
-    [ 'foo.txt', [ qr/\.txt/, qr/\.png/ ], 'foo' ],
-    [ 'foo.png', [ qr/\.txt/, qr/\.png/ ], 'foo' ],
-    [ 'foo.txt', ['.jpeg'], 'foo.txt' ],
+    [ 'foo.txt',          [ '.txt', '.png' ],       'foo' ],
+    [ 'foo.png',          [ '.txt', '.png' ],       'foo' ],
+    [ 'foo.txt',          [ qr/\.txt/, qr/\.png/ ], 'foo' ],
+    [ 'foo.png',          [ qr/\.txt/, qr/\.png/ ], 'foo' ],
+    [ 'foo.txt',          ['.jpeg'],                'foo.txt' ],
     [ 'foo/.txt/bar.txt', [ qr/\.txt/, qr/\.png/ ], 'bar' ],
 );
 

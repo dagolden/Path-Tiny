@@ -70,21 +70,21 @@ my @cases = (
 );
 
 if ($IS_WIN32) {
-    my $vol = path( Win32::GetCwd() )->volume . "/";
+    my $vol   = path( Win32::GetCwd() )->volume . "/";
     my $other = $vol ne 'Z:/' ? 'Z:/' : 'Y:/';
     push @cases, 'Win32 cases',
       [
-        [ "C:/foo"    => "C:/foo"    => 1 ],
-        [ "C:/foo"    => "C:/bar"    => 0 ],
-        [ "C:/"       => "C:/foo"    => 1 ],
+        [ "C:/foo"     => "C:/foo"              => 1 ],
+        [ "C:/foo"     => "C:/bar"              => 0 ],
+        [ "C:/"        => "C:/foo"              => 1 ],
         [ "C:/WINDOWS" => "c:/Windows/system32" => 1 ],
-        [ "C:/"       => "D:/"       => 0 ],
-        [ "${vol}foo" => "/foo"      => 1 ],
-        [ $vol        => "/foo"      => 1 ],
-        [ $vol        => $other      => 0 ],
-        [ "/"         => $vol        => 1 ],
-        [ "/"         => $other      => 0 ],
-        [ "/foo"      => "${vol}foo" => 1 ],
+        [ "C:/"        => "D:/"                 => 0 ],
+        [ "${vol}foo"  => "/foo"                => 1 ],
+        [ $vol         => "/foo"                => 1 ],
+        [ $vol         => $other                => 0 ],
+        [ "/"          => $vol                  => 1 ],
+        [ "/"          => $other                => 0 ],
+        [ "/foo"       => "${vol}foo"           => 1 ],
       ];
 }
 

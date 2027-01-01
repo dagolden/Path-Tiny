@@ -39,28 +39,28 @@ ok $dir2->is_absolute;
 my $cat = path( $dir, 'foo' );
 is $cat, 'tmp/foo';
 $cat = $dir->child('foo');
-is $cat, 'tmp/foo';
+is $cat,           'tmp/foo';
 is $cat->dirname,  'tmp/';
 is $cat->basename, 'foo';
 
 $cat = path( $dir2, 'foo' );
 is $cat, '/tmp/foo';
 $cat = $dir2->child('foo');
-is $cat,     '/tmp/foo';
+is $cat, '/tmp/foo';
 isa_ok $cat, 'Path::Tiny';
 is $cat->dirname, '/tmp/';
 
 $cat = $dir2->child('foo');
-is $cat,     '/tmp/foo';
+is $cat, '/tmp/foo';
 isa_ok $cat, 'Path::Tiny';
 is $cat->basename, 'foo';
 
 my $sib = $cat->sibling('bar');
-is $sib,     '/tmp/bar';
+is $sib, '/tmp/bar';
 isa_ok $sib, 'Path::Tiny';
 
 my $file = path('/foo//baz/./foo');
-is $file, '/foo/baz/foo';
+is $file,          '/foo/baz/foo';
 is $file->dirname, '/foo/baz/';
 is $file->parent,  '/foo/baz';
 
@@ -71,22 +71,22 @@ is $file->parent,  '/foo/baz';
 
 {
     my $dir = path('/foo/bar/baz');
-    is $dir->parent, '/foo/bar';
-    is $dir->parent->parent, '/foo';
-    is $dir->parent->parent->parent, '/';
+    is $dir->parent,                         '/foo/bar';
+    is $dir->parent->parent,                 '/foo';
+    is $dir->parent->parent->parent,         '/';
     is $dir->parent->parent->parent->parent, '/';
 
     $dir = path('foo/bar/baz');
-    is $dir->parent, 'foo/bar';
-    is $dir->parent->parent, 'foo';
-    is $dir->parent->parent->parent, '.';
-    is $dir->parent->parent->parent->parent, '..';
+    is $dir->parent,                                 'foo/bar';
+    is $dir->parent->parent,                         'foo';
+    is $dir->parent->parent->parent,                 '.';
+    is $dir->parent->parent->parent->parent,         '..';
     is $dir->parent->parent->parent->parent->parent, '../..';
 }
 
 {
     my $dir = path("foo/");
-    is $dir, 'foo';
+    is $dir,         'foo';
     is $dir->parent, '.';
 }
 
@@ -110,7 +110,7 @@ is $file->parent,  '/foo/baz';
     is $file->relative('one'), 'two/three';
 
     $file = path('/one[0/two');
-    is $file->relative( '/one[0' ), 'two', 'path with regex special char';
+    is $file->relative('/one[0'), 'two', 'path with regex special char';
 }
 
 {
@@ -133,56 +133,73 @@ is $file->parent,  '/foo/baz';
     # paths with ->[0] rather than relying on stringification, which will escape
     # leading tildes.
 
-    my $homedir = path(glob('~'))->[0];
-    my $username = path($homedir)->basename;
-    my $root_homedir = path(glob('~root'))->[0];
-    my $missing_homedir = path(glob('~idontthinkso'))->[0];
+    my $homedir         = path( glob('~') )->[0];
+    my $username        = path($homedir)->basename;
+    my $root_homedir    = path( glob('~root') )->[0];
+    my $missing_homedir = path( glob('~idontthinkso') )->[0];
 
     # remove one trailing slash from a path string, if present
     # so the result of concatenating a path that starts with a slash will be correct
     sub S ($) { ( my $p = $_[0] ) =~ s!/\z!!; $p }
 
     my @tests = (
-      # [arg for path(), expected string (undef if eq arg for path()), test string]
-        ['~',                        $homedir,                   'Test my homedir' ],
-        ['~/',                       $homedir,                   'Test my homedir with trailing "/"' ],
-        ['~/foo/bar',              S($homedir).'/foo/bar',       'Test my homedir with longer path' ],
-        ['~/foo/bar/',             S($homedir).'/foo/bar',       'Test my homedir, longer path and trailing "/"' ],
-        ['~root',                    $root_homedir,              'Test root homedir' ],
-        ['~root/',                   $root_homedir,              'Test root homedir with trailing /' ],
-        ['~root/foo/bar',          S($root_homedir).'/foo/bar',  'Test root homedir with longer path' ],
-        ['~root/foo/bar/',         S($root_homedir).'/foo/bar',  'Test root homedir, longer path and trailing "/"'],
-        ['~idontthinkso',            undef,                      'Test homedir of nonexistant user' ],
-        ['~idontthinkso',            $missing_homedir,           'Test homedir of nonexistant user (via glob)' ],
-        ['~blah blah',               undef,                      'Test space' ],
-        ['~this is fun',             undef,                      'Test multiple spaces' ],
-        ['~yikes \' apostrophe!',    undef,                      'Test spaces and embedded apostrophe' ],
-        ['~hum " quote',             undef,                      'Test spaces and embedded quote' ],
-        ['~hello ~there',            undef,                      'Test space-separated tildes' ],
-        ["~fun\ttimes",              undef,                      'Test tab' ],
-        ["~new\nline",               undef,                      'Test newline' ],
-        ['~'.$username.' file',      undef,                      'Test \'~$username file\'' ],
-        ['./~',                      '~',                        'Test literal tilde under current directory' ],
-        ['~idontthinkso[123]',       undef,                      'Test File::Glob metacharacter ['],
-        ['~idontthinkso*',           undef,                      'Test File::Glob metacharacter *'],
-        ['~idontthinkso?',           undef,                      'Test File::Glob metacharacter ?'],
-        ['~idontthinkso{a}',         undef,                      'Test File::Glob metacharacter {'],
+        # [arg for path(), expected string (undef if eq arg for path()), test string]
+        [ '~',         $homedir,                 'Test my homedir' ],
+        [ '~/',        $homedir,                 'Test my homedir with trailing "/"' ],
+        [ '~/foo/bar', S($homedir) . '/foo/bar', 'Test my homedir with longer path' ],
+        [
+            '~/foo/bar/',
+            S($homedir) . '/foo/bar',
+            'Test my homedir, longer path and trailing "/"'
+        ],
+        [ '~root',  $root_homedir, 'Test root homedir' ],
+        [ '~root/', $root_homedir, 'Test root homedir with trailing /' ],
+        [
+            '~root/foo/bar',
+            S($root_homedir) . '/foo/bar',
+            'Test root homedir with longer path'
+        ],
+        [
+            '~root/foo/bar/',
+            S($root_homedir) . '/foo/bar',
+            'Test root homedir, longer path and trailing "/"'
+        ],
+        [ '~idontthinkso', undef,            'Test homedir of nonexistant user' ],
+        [ '~idontthinkso', $missing_homedir, 'Test homedir of nonexistant user (via glob)' ],
+        [ '~blah blah',    undef,            'Test space' ],
+        [ '~this is fun',  undef,            'Test multiple spaces' ],
+        [ '~yikes \' apostrophe!',   undef,  'Test spaces and embedded apostrophe' ],
+        [ '~hum " quote',            undef,  'Test spaces and embedded quote' ],
+        [ '~hello ~there',           undef,  'Test space-separated tildes' ],
+        [ "~fun\ttimes",             undef,  'Test tab' ],
+        [ "~new\nline",              undef,  'Test newline' ],
+        [ '~' . $username . ' file', undef,  'Test \'~$username file\'' ],
+        [ './~',                     '~',    'Test literal tilde under current directory' ],
+        [ '~idontthinkso[123]',      undef,  'Test File::Glob metacharacter [' ],
+        [ '~idontthinkso*',          undef,  'Test File::Glob metacharacter *' ],
+        [ '~idontthinkso?',          undef,  'Test File::Glob metacharacter ?' ],
+        [ '~idontthinkso{a}',        undef,  'Test File::Glob metacharacter {' ],
     );
 
-    if ( ! $BACKSLASH_IS_SEPARATOR ) {
-        push @tests, ['~idontthinkso\\x',      undef,                    'Test File::Glob metacharacter \\'];
+    if ( !$BACKSLASH_IS_SEPARATOR ) {
+        push @tests, [ '~idontthinkso\\x', undef, 'Test File::Glob metacharacter \\' ];
     }
 
     for my $test (@tests) {
-        my $path = path($test->[0]);
-        my $internal_path = $path->[0]; # Avoid stringification adding a "./" prefix
-        my $expected = defined $test->[1] ? $test->[1] : $test->[0];
-        is($internal_path, $expected, $test->[2]);
-        is($path, $expected =~ /^~/ ? "./$expected" : $expected, '... and its stringification');
+        my $path          = path( $test->[0] );
+        my $internal_path = $path->[0];        # Avoid stringification adding a "./" prefix
+        my $expected      = defined $test->[1] ? $test->[1] : $test->[0];
+        is( $internal_path, $expected, $test->[2] );
+        is(
+            $path,
+            $expected =~ /^~/ ? "./$expected" : $expected,
+            '... and its stringification'
+        );
     }
 
-    is(path('.')->child('~')->[0], '~', 'Test indirect form of literal tilde under current directory');
-    is(path('.')->child('~'), './~', '... and its stringification');
+    is( path('.')->child('~')->[0],
+        '~', 'Test indirect form of literal tilde under current directory' );
+    is( path('.')->child('~'), './~', '... and its stringification' );
 
     $file = path('/tmp/foo/~root');
     is $file->relative('/tmp/foo')->[0], '~root', 'relative path begins with tilde';
@@ -196,31 +213,37 @@ is $file->parent,  '/foo/baz';
         '~idont{think}so'   => '/home/idont{think}so',
         '~i{dont,think}so'  => '/home/i{dont,think}so',
     );
-    if ( ! $BACKSLASH_IS_SEPARATOR ) {
+    if ( !$BACKSLASH_IS_SEPARATOR ) {
         $mock{'~i?dont*think*so?'} = '/home/i?dont*think*so?';
     }
     my $orig_bsd_glob = \&File::Glob::bsd_glob;
-    my $do_brace_expansion_only = do { package File::Glob; GLOB_NOCHECK() | GLOB_BRACE() | GLOB_QUOTE() };
+    my $do_brace_expansion_only =
+      do { package File::Glob; GLOB_NOCHECK() | GLOB_BRACE() | GLOB_QUOTE() };
+
     sub mock_bsd_glob {
         my $dequoted = $orig_bsd_glob->( $_[0], $do_brace_expansion_only );
-        $mock{ $dequoted } || goto &$orig_bsd_glob;
+        $mock{$dequoted} || goto &$orig_bsd_glob;
     }
-    no warnings 'redefine'; local *File::Glob::bsd_glob = \&mock_bsd_glob;
-    is(File::Glob::bsd_glob('{root}'), 'root', 'double-check of mock_bsd_glob dequoting');
-    is(File::Glob::bsd_glob('~root'), $root_homedir, 'double-check of mock_bsd_glob fallback');
-    for my $test (sort keys %mock) {
-        is(path($test), $mock{ $test }, "tilde expansion with glob metacharacters in account name: $test");
+    no warnings 'redefine';
+    local *File::Glob::bsd_glob = \&mock_bsd_glob;
+    is( File::Glob::bsd_glob('{root}'),
+        'root', 'double-check of mock_bsd_glob dequoting' );
+    is( File::Glob::bsd_glob('~root'),
+        $root_homedir, 'double-check of mock_bsd_glob fallback' );
+    for my $test ( sort keys %mock ) {
+        is( path($test), $mock{$test},
+            "tilde expansion with glob metacharacters in account name: $test" );
     }
 }
 
 # freeze/thaw
 {
     my @cases = qw(
-        /foo/bar/baz"
-        ./~root
+      /foo/bar/baz"
+      ./~root
     );
 
-    for my $c ( @cases ) {
+    for my $c (@cases) {
         my $path = path($c);
         is( Path::Tiny->THAW( "fake", $path->FREEZE("fake") ),
             $path, "FREEZE-THAW roundtrip: $c" );
@@ -241,10 +264,7 @@ is $file->parent,  '/foo/baz';
     isa_ok( $path, "Path::Tiny", "assertion return value" );
 
     $err = exception {
-        path(".")->visit(
-            sub { $_[1]->{$_} = { path => $_ } },
-            { recurse => 1 },
-        );
+        path(".")->visit( sub { $_[1]->{$_} = { path => $_ } }, { recurse => 1 }, );
     };
     is $err, "", 'no exception';
 }

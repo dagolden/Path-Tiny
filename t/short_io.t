@@ -9,11 +9,12 @@ use TestUtils qw/exception/;
 # Simulate a per-call transfer limit without allocating a multi-GB string.
 our ( $limit, $stall );
 my ( $read_limited, $write_limited );
+
 BEGIN {
     *CORE::GLOBAL::read = sub {
         my $size = $_[2];
         if ( $limit && $size > $limit ) {
-            $size = $limit;
+            $size         = $limit;
             $read_limited = 1;
         }
         return CORE::read( $_[0], $_[1], $size, $_[3] || 0 );
@@ -22,7 +23,7 @@ BEGIN {
         return 0 if $stall;
         my $size = $_[2];
         if ( $limit && $size > $limit ) {
-            $size = $limit;
+            $size          = $limit;
             $write_limited = 1;
         }
         return CORE::syswrite( $_[0], $_[1], $size, $_[3] || 0 );
@@ -31,7 +32,7 @@ BEGIN {
 
 use Path::Tiny;
 
-my $file = Path::Tiny->tempfile;
+my $file  = Path::Tiny->tempfile;
 my $bytes = "abc\0def\xff";
 $file->spew_raw($bytes);
 

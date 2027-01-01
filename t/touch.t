@@ -27,12 +27,13 @@ my $dir = Path::Tiny->tempdir;
     is( $file->slurp, "Hello World\n", "touchpath can chain" );
 }
 
-for my $epoch ( 0, 1_000_000_000, "1000000000", "1000000000\n", 1_000_000_000.5, "1e9" )
+for my $epoch ( 0, 1_000_000_000, "1000000000", "1000000000\n", 1_000_000_000.5,
+    "1e9" )
 {
     ( my $label = $epoch ) =~ s/\n/\\n/;
     my $file = $dir->child("valid.txt");
-    is( exception { $file->touch($epoch) }, '', "touch('$label') succeeds" );
-    is( int $file->stat->mtime, int( 0 + $epoch ), "touch('$label') sets mtime" );
+    is( exception { $file->touch($epoch) }, '',   "touch('$label') succeeds" );
+    is( int $file->stat->mtime, int( 0+ $epoch ), "touch('$label') sets mtime" );
 }
 
 SKIP: {

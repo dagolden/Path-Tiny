@@ -1,3 +1,3 @@
 package Unicode::UTF8;
 
-0;    # make require fail
+0; # make require fail

@@ -34,7 +34,7 @@ like(
 ok( exception { path("adljfasldfj")->chmod(0700) },
     "Nonexistent file throws exception" );
 
-my $mode_file = Path::Tiny->tempfile;
+my $mode_file      = Path::Tiny->tempfile;
 my $supports_modes = $^O ne 'MSWin32' && $^O ne 'msys' && $^O ne 'cygwin';
 
 SKIP: {
@@ -59,7 +59,8 @@ SKIP: {
     }
 }
 
-for my $arg ( "ref1.txt", "u+w1", "0999", "7x5", "0755x", "0x1ff", "-1", "1.5", "" ) {
+for my $arg ( "ref1.txt", "u+w1", "0999", "7x5", "0755x", "0x1ff", "-1", "1.5", "" )
+{
     chmod 0600, "$mode_file";
     my $before = $mode_file->stat->mode;
     like(

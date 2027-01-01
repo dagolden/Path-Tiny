@@ -56,7 +56,7 @@ subtest "tempfile handle" => sub {
 };
 
 subtest "survives absolute" => sub {
-    my $wd = tempd;
+    my $wd      = tempd;
     my $tempdir = Path::Tiny->tempdir( DIR => '.' )->absolute;
     ok( -d $tempdir, "exists" );
 };
@@ -86,7 +86,7 @@ subtest "tempdir w/ leading template as instance method" => sub {
     $repodir->mkdir;
     my $tempdir = $repodir->tempdir("helloXXXXX");
     like( $tempdir, qr/hello/, "found template" );
-    ok( scalar($repodir->children) > 0, 'something was created' );
+    ok( scalar( $repodir->children ) > 0, 'something was created' );
     my $basename = $tempdir->basename;
     ok( -d $repodir->child($basename), "right directory exists" );
 };
@@ -100,7 +100,7 @@ subtest "tempdir w/ leading template as instance method" => sub {
     $repodir->mkdir;
     my $tempdir = $repodir->tempdir("helloXXXXX");
     like( $tempdir, qr/hello/, "found template" );
-    ok( scalar($repodir->children) > 0, 'something was created' );
+    ok( scalar( $repodir->children ) > 0, 'something was created' );
     my $basename = $tempdir->basename;
     ok( -d $repodir->child($basename), "right directory exists" );
 };
@@ -114,7 +114,7 @@ subtest "tempfile w/out leading template as instance method" => sub {
     $repodir->mkdir;
     my $tempfile = $repodir->tempfile( TEMPLATE => "helloXXXXX" );
     like( $tempfile, qr/hello/, "found template" );
-    ok( scalar($repodir->children) > 0, 'something was created' );
+    ok( scalar( $repodir->children ) > 0, 'something was created' );
     my $basename = $tempfile->basename;
     ok( -e $repodir->child($basename), "right file exists" );
 };
@@ -126,9 +126,9 @@ subtest "tempfile w/out leading template as instance method" => sub {
     my $repodir = $basedir->child('whatever');
     $repodir->remove_tree if $repodir->exists;
     $repodir->mkdir;
-    my $tempfile = $repodir->tempfile( TEMPLATE => "helloXXXXX");
+    my $tempfile = $repodir->tempfile( TEMPLATE => "helloXXXXX" );
     like( $tempfile, qr/hello/, "found template" );
-    ok( scalar($repodir->children) > 0, 'something was created' );
+    ok( scalar( $repodir->children ) > 0, 'something was created' );
     my $basename = $tempfile->basename;
     ok( -e $repodir->child($basename), "right file exists" );
 };
@@ -140,8 +140,8 @@ subtest "tempfile, instance method, overridden DIR" => sub {
     my $repodir = $basedir->child('whatever');
     $repodir->remove_tree if $repodir->exists;
     $repodir->mkdir;
-    my $bd = $basedir->stringify;
-    my $tempfile = $repodir->tempfile("helloXXXXX", DIR => $bd);
+    my $bd       = $basedir->stringify;
+    my $tempfile = $repodir->tempfile( "helloXXXXX", DIR => $bd );
     ok( $tempfile->parent ne $bd ), "DIR is overridden";
 };
 
@@ -192,7 +192,7 @@ subtest "move a directory to an unsaved tempdir" => sub {
     $source->child("file.txt")->touchpath;
 
     my $result = $source->move( Path::Tiny->tempdir );
-    ok( $result->is_temporary,               "result is temporary" );
+    ok( $result->is_temporary,              "result is temporary" );
     ok( $result->child("file.txt")->exists, "tempdir still exists" );
 
     my $string = "$result";
