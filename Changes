@@ -81,6 +81,12 @@ Revision history for Path-Tiny
       like `$file->copy( Path::Tiny->tempfile )`, the new file was deleted
       right away. (#282, with thanks to Diab Jerius)
 
+    - `slurp_utf8`, `lines_utf8`, `edit_utf8` and `edit_lines_utf8` now throw an
+      exception on malformed UTF-8.  Previously, depending on which optional
+      modules were installed, they could warn and return altered data.  Without
+      PerlIO::utf8_strict, `lines_utf8` and `edit_lines_utf8` can still miss an
+      incomplete character at the end of a file. (#304, with thanks to jimav)
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in

@@ -992,6 +992,8 @@ C<binmode>, which is passed to C<slurp> and C<spew>.
 
 C<edit_utf8> and C<edit_raw> act like their respective C<slurp_*> and
 C<spew_*> methods.  They take no options and throw an exception if given any.
+C<edit_utf8> throws an exception and leaves the file unchanged if the file
+contains malformed UTF-8.
 
 Current API available since 0.077.
 
@@ -1056,7 +1058,10 @@ C<:raw>.
 
 C<edit_lines_utf8> is like C<edit_lines> with a buffered C<binmode>
 C<:raw:encoding(UTF-8)> (or C<:raw:utf8_strict> with
-L<PerlIO::utf8_strict>).
+L<PerlIO::utf8_strict>).  It throws an exception and leaves the file unchanged
+if it reads malformed UTF-8.  However, without L<PerlIO::utf8_strict>, an
+incomplete character at the end of the file is silently removed.  To get an
+exception instead, install that module or use C<edit_utf8>.
 
 C<edit_lines_raw> and C<edit_lines_utf8> take no options and throw an exception
 if given any.
@@ -1083,6 +1088,7 @@ sub edit_lines {
     my $in_fh = $self->filehandle( { locked => 1 }, '<', $binmode );
 
     local $_;
+    use warnings FATAL => 'utf8';
     while ( !eof($in_fh) ) {
         # limited to the read so the callback sees the caller's $/
         $_ = do { local $/ = "\n"; readline($in_fh) };
@@ -1474,10 +1480,15 @@ instead of C<:unix> so PerlIO buffering can manage reading by line.
 
 C<lines_utf8> is like C<lines> with a C<binmode> of C<:raw:encoding(UTF-8)>
 (or C<:raw:utf8_strict> with L<PerlIO::utf8_strict>).  If L<Unicode::UTF8>
-0.58+ is installed, a raw, unbuffered UTF-8 slurp will be done and then the
-lines will be split.  This is actually faster than relying on
+0.58+ is installed and C<chomp> is set without C<count>, C<slurp_utf8> will be
+used and then the lines will be split.  This is actually faster than relying on
 IO layers, though a bit memory intensive.  If memory use is a
 concern, consider C<openr_utf8> and iterating directly on the handle.
+
+C<lines_utf8> throws an exception if it reads malformed UTF-8.  However,
+without L<PerlIO::utf8_strict>, an incomplete character at the end of the file
+may be silently dropped.  To get an exception instead, install that module or
+use C<slurp_utf8>.
 
 See also L</slurp> if you want to load a file as a whole chunk.
 
@@ -1493,6 +1504,7 @@ sub lines {
     my $fh    = $self->filehandle( { locked => 1 }, "<", $binmode );
     my $chomp = $args->{chomp};
     local $/ = "\n";
+    use warnings FATAL => 'utf8';
     # XXX more efficient to read @lines then chomp(@lines) vs map?
     if ( $args->{count} ) {
         my ( $counter, $mod, @result ) = ( 0, abs( $args->{count} ) );
@@ -1741,7 +1753,8 @@ Returns a file handle opened in the specified mode.  The C<openr> style methods
 take a single C<binmode> argument.  All of the C<open*> methods have
 C<open*_raw> and C<open*_utf8> equivalents that use buffered I/O layers C<:raw>
 and C<:raw:encoding(UTF-8)> (or C<:raw:utf8_strict> with
-L<PerlIO::utf8_strict>).
+L<PerlIO::utf8_strict>).  Reading malformed UTF-8 from these handles might not
+throw an exception; see L</utf8 vs UTF-8>.
 
 An optional hash reference may be used to pass options.  The only option is
 C<locked>.  If true, handles opened for writing, appending or read-write are
@@ -2208,12 +2221,12 @@ passed to C<binmode()> on the handle used for reading.
 C<slurp_raw> is like C<slurp> with a C<binmode> of C<:unix> for
 a fast, unbuffered, raw read.
 
-C<slurp_utf8> is like C<slurp> with a C<binmode> of
-C<:unix:encoding(UTF-8)> (or C<:unix:utf8_strict> with
-L<PerlIO::utf8_strict>).  If L<Unicode::UTF8> 0.58+ is installed, a
-unbuffered, raw slurp will be done instead and the result decoded with
-C<Unicode::UTF8>. This is just as strict and is roughly an order of
-magnitude faster than using C<:encoding(UTF-8)>.
+C<slurp_utf8> decodes the file as strict UTF-8.  If L<Unicode::UTF8> 0.58+ is
+installed, an unbuffered, raw slurp will be done and the result decoded with
+C<Unicode::UTF8>, which is the fastest way.  Otherwise, it is like C<slurp> with
+a C<binmode> of C<:unix:utf8_strict> if L<PerlIO::utf8_strict> is installed, or
+else it decodes a raw slurp with L<Encode>, which is much slower.  It throws an
+exception if the file contains malformed UTF-8.
 
 C<slurp_raw> and C<slurp_utf8> take no options and throw an exception if given
 any.  To remove a trailing newline, use C<chomp> on the result.
@@ -2270,6 +2283,7 @@ sub slurp_utf8 {
     my ( $self, $args ) = @_;
     _get_args($args);
     if ( defined($HAS_UU) ? $HAS_UU : ( $HAS_UU = _check_UU() ) ) {
+        use warnings FATAL => 'utf8';
         return Unicode::UTF8::decode_utf8( slurp( $self, { binmode => ":unix" } ) );
     }
     elsif ( defined($HAS_PU) ? $HAS_PU : ( $HAS_PU = _check_PU() ) ) {
@@ -2277,8 +2291,10 @@ sub slurp_utf8 {
         goto &slurp;
     }
     else {
-        @_ = ( $self, { binmode => ":unix:encoding(UTF-8)" } );
-        goto &slurp;
+        # Must decode directly with FB_CROAK because :encoding(UTF-8) permits truncated characters at EOF
+        require Encode;
+        return Encode::decode( 'UTF-8', slurp( $self, { binmode => ":unix" } ),
+            Encode::FB_CROAK() );
     }
 }
 
@@ -2785,10 +2801,11 @@ as appropriate (if supported by the platform and/or filesystem).
 
 The C<*_utf8> methods (C<slurp_utf8>, C<lines_utf8>, etc.) operate in raw
 mode.  On Windows, that means they will not have CRLF translation from the
-C<:crlf> IO layer.  Installing L<Unicode::UTF8> 0.58 or later will speed up
-C<*_utf8> situations in many cases and is highly recommended.
-Alternatively, installing L<PerlIO::utf8_strict> 0.003 or later will be
-used in place of the default C<:encoding(UTF-8)>.
+C<:crlf> IO layer.
+
+B<Installing L<Unicode::UTF8> 0.58 or later,
+L<PerlIO::utf8_strict> 0.003 or later, or both is highly recommended for speed
+and better error detection.>  See L</utf8 vs UTF-8>.
 
 This module depends heavily on PerlIO layers for correct operation and thus
 requires Perl 5.008001 or later.
@@ -2893,17 +2910,31 @@ L<perlunicode/When Unicode Does Not Happen>.
 
 =head2 utf8 vs UTF-8
 
-All the C<*_utf8> methods by default use C<:encoding(UTF-8)> -- either as
-C<:unix:encoding(UTF-8)> (unbuffered, for whole file operations) or
-C<:raw:encoding(UTF-8)> (buffered, for line-by-line operations). These are
-strict against the Unicode spec and disallows illegal Unicode codepoints or
-UTF-8 sequences.
+The C<*_utf8> methods use strict UTF-8, not Perl's lax C<utf8> encoding.  They
+use the first of these that is installed and applies to the method:
 
-Unfortunately, C<:encoding(UTF-8)> is very, very slow.  If you install
-L<Unicode::UTF8> 0.58 or later, that module will be used by some C<*_utf8>
-methods to encode or decode data after a raw, binary input/output operation,
-which is much faster.  Alternatively, if you install L<PerlIO::utf8_strict>,
-that will be used instead of C<:encoding(UTF-8)> and is also very fast.
+=for :list
+* L<Unicode::UTF8> 0.58 or later, which is the fastest.  It encodes or decodes
+  whole strings, so it is used by C<slurp_utf8>, C<spew_utf8>, C<append_utf8>,
+  C<edit_utf8>, and C<lines_utf8> with C<chomp> but not C<count>.
+* L<PerlIO::utf8_strict> 0.003 or later, which is also very fast.  It can be used
+  by all the methods.
+* L<Encode>, usually via the C<:encoding(UTF-8)> layer, which is very, very slow.
+
+C<slurp_utf8>, C<edit_utf8>, C<lines_utf8> and C<edit_lines_utf8> throw an
+exception if they read malformed UTF-8.  Error checking has these limitations:
+
+=for :list
+* Without L<PerlIO::utf8_strict>, C<lines_utf8>, C<edit_lines_utf8> and handles
+  from C<openr_utf8> and C<openrw_utf8> can silently drop an incomplete character
+  at the end of a file.
+* Without L<PerlIO::utf8_strict>, reading other malformed UTF-8 from those handles
+  only warns, and the bad bytes are replaced with escapes like C<\x80>.  To get an
+  exception, put C<< use warnings FATAL => 'utf8' >> in the scope that reads.
+* Noncharacters, such as U+FFFF, may be accepted or treated as malformed, depending
+  on which module is used.
+* When writing, characters that are not valid in UTF-8, such as surrogates, cause a
+  warning, not an exception.  What is written depends on which module is used.
 
 If you need the performance and can accept the security risk,
 C<< slurp({binmode => ":unix:utf8"}) >> will be faster than C<:unix:encoding(UTF-8)>
@@ -2914,7 +2945,7 @@ translation on Windows.  If you must have CRLF translation, use the regular
 input/output methods with an appropriate binmode:
 
   $path->spew_utf8($data);                            # raw
-  $path->spew({binmode => ":encoding(UTF-8)"}, $data; # LF -> CRLF
+  $path->spew({binmode => ":encoding(UTF-8)"}, $data); # LF -> CRLF
 
 =head2 Default IO layers and the open pragma
 
@@ -2923,7 +2954,7 @@ etc.) and high-level handle opening methods ( C<filehandle>, C<openr>,
 C<openw>, etc. ) respect default encodings set by the C<-C> switch or lexical
 L<open> settings of the caller.  For UTF-8, this is almost certainly slower
 than using the dedicated C<_utf8> methods if you have L<Unicode::UTF8> or
-L<PerlIP::utf8_strict>.
+L<PerlIO::utf8_strict>.
 
 =head1 TYPE CONSTRAINTS AND COERCION
 

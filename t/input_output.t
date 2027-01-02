@@ -599,6 +599,80 @@ subtest "edit_lines" => sub {
         "edit_lines", );
 };
 
+{
+    # malformed values are [<input>, <optional arrayref of methods to skip>]
+    my %malformed = (
+        "invalid byte"       => ["ok\nbad\x80\n"],
+        "surrogate"          => ["ok\nbad\xED\xA0\x80\n"],
+        "before last line"   => ["bad\x80\nok\n"],
+        "truncated sequence" => [ "ok\nbad\xE2\x82", [qw/lines_utf8 edit_lines_utf8/] ],
+    );
+
+    # wording depends on which module does the decoding
+    my $decode_error = qr/malformed UTF-8|ill-formed UTF-8|does not map to Unicode/;
+
+    my %reader = (
+        "slurp_utf8"         => sub { $_[0]->slurp_utf8 },
+        "lines_utf8"         => sub { my @lines = $_[0]->lines_utf8 },
+        "lines_utf8, scalar" => sub { my $count = $_[0]->lines_utf8 },
+        "lines_utf8, chomp"  => sub { my @lines = $_[0]->lines_utf8( { chomp =>  1 } ) },
+        "lines_utf8, count"  => sub { my @lines = $_[0]->lines_utf8( { count =>  2 } ) },
+        "lines_utf8, tail"   => sub { my @lines = $_[0]->lines_utf8( { count => -1 } ) },
+        "edit_utf8"          => sub {
+            $_[0]->edit_utf8( sub { s/ok/OK/ } );
+        },
+        "edit_lines_utf8" => sub {
+            $_[0]->edit_lines_utf8( sub { s/ok/OK/ } );
+        },
+    );
+
+    for my $name ( sort keys %reader ) {
+        my ($method) = split ',', $name;
+        for my $case ( sort keys %malformed ) {
+            subtest "malformed UTF-8: $name / $case" => sub {
+                my ( $input, $method_guard ) = @{ $malformed{$case} };
+                plan skip_all => "not supported"
+                  if $method_guard && grep { $_ eq $method } @$method_guard;
+                my $dir  = Path::Tiny->tempdir;
+                my $file = $dir->child("malformed.txt");
+                $file->spew_raw($input);
+                my @warnings;
+                local $SIG{__WARN__} = sub { push @warnings, @_ };
+                like( exception { $reader{$name}->($file) }, $decode_error, "$case: throws" );
+                is( "@warnings",      '',     "$case: no warnings" );
+                is( $file->slurp_raw, $input, "$case: file unchanged" );
+            }
+        }
+    }
+}
+
+subtest "malformed UTF-8: message doesn't depend on \$/" => sub {
+    my $file = Path::Tiny->tempfile;
+    $file->spew_raw("bad\x80\n");
+    for my $separator ( undef, "0" ) {
+        local $/ = $separator;
+        my $label = defined $separator ? $separator : 'undef';
+        unlike( exception { $file->slurp_utf8 }, qr/\n./, "separator $label: one line" );
+    }
+};
+
+subtest "edit_lines_utf8: unrelated warnings aren't fatal" => sub {
+    my $file = Path::Tiny->tempfile;
+    $file->spew_utf8("caf\x{e9}\n");
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    my $undef;
+    is(
+        exception {
+            $file->edit_lines_utf8( sub { chomp; $_ .= "$undef\x{263a}\n" } )
+        },
+        '',
+        "doesn't throw"
+    );
+    is( scalar @warnings,  1,                     "callback's warning is passed on" );
+    is( $file->slurp_utf8, "caf\x{e9}\x{263a}\n", "file edited" );
+};
+
 done_testing;
 
 1;
