@@ -2,6 +2,8 @@ Revision history for Path-Tiny
 
 {{$NEXT}}
 
+0.153     2027-01-02 10:34:19-05:00 America/New_York (TRIAL RELEASE)
+
     [Additions]
 
     - Added `with_extension` method to get a path with a different extension.

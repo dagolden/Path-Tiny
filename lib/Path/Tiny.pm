@@ -5,7 +5,7 @@ use warnings;
 package Path::Tiny;
 # ABSTRACT: File path utility
 
-our $VERSION = '0.153';
+our $VERSION = '0.154';
 
 # Dependencies
 use Config;
