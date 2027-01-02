@@ -2309,7 +2309,8 @@ sub slurp_utf8 {
 Writes data to a file atomically.  The file is written to a temporary file in
 the same directory, then renamed over the original.  An optional hash reference
 may be used to pass options.  The only option is C<binmode>, which is passed to
-C<binmode()> on the handle used for writing.
+C<binmode()> on the handle used for writing.  Throws an exception if the
+path is a directory.
 
 C<spew_raw> is like C<spew> with a C<binmode> of C<:unix> for a fast,
 unbuffered, raw write.
@@ -2352,6 +2353,10 @@ sub spew {
     # writing needs to follow the link and create the tempfile in the same
     # dir for later atomic rename
     my $resolved_path = $self->_resolve_symlinks;
+
+    # move would put the temp file inside the directory
+    $self->_throw( 'spew', $self->[PATH], "is a directory" )
+      if -d $resolved_path->[PATH];
 
     my ( $temp, $fh );
     my $ok = eval { ( $temp, $fh ) = $resolved_path->_open_replacement($binmode); 1 };

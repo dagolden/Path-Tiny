@@ -84,6 +84,17 @@ subtest "spew -> slurp (raw)" => sub {
     is( $file->slurp_raw, join( '', _lines ), "slurp" );
 };
 
+subtest "spew on a directory" => sub {
+    for my $method (qw/spew spew_raw spew_utf8/) {
+        my $parent = Path::Tiny->tempdir;
+        my $dir    = $parent->child("dir");
+        $dir->mkdir;
+        like( exception { $dir->$method("data") }, qr/is a directory/, "$method: throws" );
+        is_deeply( [ $dir->children ],    [],     "$method: directory still empty" );
+        is_deeply( [ $parent->children ], [$dir], "$method: no temp file left behind" );
+    }
+};
+
 subtest "spew -> lines" => sub {
     my $file = Path::Tiny->tempfile;
     ok( $file->spew(_lines), "spew" );

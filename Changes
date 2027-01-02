@@ -87,6 +87,10 @@ Revision history for Path-Tiny
       PerlIO::utf8_strict, `lines_utf8` and `edit_lines_utf8` can still miss an
       incomplete character at the end of a file. (#304, with thanks to jimav)
 
+    - `spew`, `spew_raw` and `spew_utf8` now throw an exception if the path is a
+      directory.  Previously, they wrote the data to a randomly named file
+      inside the directory. (#333)
+
     [Documentation]
 
     - Clarified the docs for `basename`, `is_file` and negative counts in
